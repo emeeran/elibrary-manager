@@ -29,6 +29,8 @@ const SVG_CALIBRE =
   '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M18 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 4h5v8l-2.5-1.5L6 12V4z"/></svg>';
 const SVG_INFO =
   '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M11 7h2v2h-2zm0 4h2v6h-2zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"/></svg>';
+const SVG_RESTORE =
+  '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M20.54 5.23l-1.39-1.68C18.88 3.21 18.47 3 18 3H6c-.47 0-.88.21-1.16.55L3.46 5.23C3.17 5.57 3 6.02 3 6.5V19c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6.5c0-.48-.17-.93-.46-1.27zM12 17.5L7.5 13H11v-4h2v4h3.5L12 17.5zM5.12 5l.81-1h12l.94 1H5.12z"/></svg>';
 
 // Fast HTML escape using lookup table
 const _escMap = {
@@ -436,6 +438,7 @@ function renderGridView(books, append = false) {
                 </div>
             </div>
             <div class="book-card-actions">
+                ${currentFilters.deleted_only ? `<button class="book-card-action-btn" data-action="restore" data-book-id="${book.id}" title="Restore to library">${SVG_RESTORE}</button>` : ""}
                 <button class="book-card-action-btn" data-action="details" data-book-id="${book.id}" title="Details">${SVG_INFO}</button>
                 <button class="book-card-action-btn" data-action="edit" data-book-id="${book.id}" title="Edit">${SVG_EDIT}</button>
                 <button class="book-card-action-btn" data-action="cover" data-book-id="${book.id}" title="Change Cover">${SVG_IMAGE}</button>
@@ -558,6 +561,7 @@ function tableRowHtml(book, idx = -1) {
             </td>
             <td class="table-col-actions">
                 <div class="table-actions">
+                    ${currentFilters.deleted_only ? `<button class="table-action-btn" onclick="event.stopPropagation(); restoreBook(${book.id}, event)" title="Restore to library">${SVG_RESTORE}</button>` : ""}
                     <button class="table-action-btn" onclick="event.stopPropagation(); openDetailsModal(${book.id})" title="Details">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M11 7h2v2h-2zm0 4h2v6h-2zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"/></svg>
                     </button>
@@ -1287,6 +1291,24 @@ function setButtonLoading(button, isLoading) {
     const originalText = button.dataset.originalText || "Save";
     button.textContent = originalText;
     delete button.dataset.originalText;
+  }
+}
+
+/**
+ * Restore a soft-deleted book from the Deleted view (spec 011 AC-28a).
+ * The delete-prune dialog promises this: "You can restore them from the
+ * Deleted view."
+ */
+async function restoreBook(bookId, event) {
+  if (event) event.stopPropagation();
+  try {
+    await apiPost(`/api/books/${bookId}/restore`);
+    showNotification("Book restored to library", "success");
+    loadBooks();
+    loadSidebarCounts();
+  } catch (error) {
+    console.error("Failed to restore book:", error);
+    showError(error.message);
   }
 }
 
@@ -2563,6 +2585,9 @@ function initializeGridDelegation() {
           break;
         case "calibre-web":
           openInCalibreWeb(bookId);
+          break;
+        case "restore":
+          restoreBook(bookId, e);
           break;
       }
       return;
