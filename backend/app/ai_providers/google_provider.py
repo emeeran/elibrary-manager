@@ -1,14 +1,15 @@
 """Google Gemini API provider for AI summarization."""
 
 import os
-
-from google import genai
-from google.genai import types
+from typing import TYPE_CHECKING
 
 from app.ai_providers.base import BaseAIProvider
 from app.config import get_config
 from app.exceptions import AIServiceError
 from app.logging_config import get_logger
+
+if TYPE_CHECKING:  # imported lazily in methods — see _get_client
+    from google import genai
 
 logger = get_logger(__name__)
 
@@ -46,7 +47,7 @@ class GoogleProvider(BaseAIProvider):
         self._api_key = api_key
         self.model = self.config.google_model
 
-    def _get_client(self) -> genai.Client:
+    def _get_client(self) -> "genai.Client":
         """Get a client that uses the config API key, not env var.
 
         The google-genai SDK auto-reads GOOGLE_API_KEY from the environment
@@ -56,6 +57,12 @@ class GoogleProvider(BaseAIProvider):
         A request timeout is applied via ``HttpOptions`` (milliseconds) so a
         hung Gemini call can never block the caller indefinitely.
         """
+        # Lazy import: the google-genai SDK costs ~70 MB RSS and ~1 s at
+        # import time. It is only paid when an AI request actually happens,
+        # keeping the idle process (and cold start) lean.
+        from google import genai
+        from google.genai import types
+
         saved = os.environ.pop("GOOGLE_API_KEY", None)
         try:
             return genai.Client(
@@ -103,6 +110,8 @@ class GoogleProvider(BaseAIProvider):
         if not self._available:
             raise AIServiceError("Google provider is not available")
 
+        from google.genai import types  # lazy: see _get_client
+
         try:
             client = self._get_client()
 
@@ -142,6 +151,8 @@ class GoogleProvider(BaseAIProvider):
         """
         if not self._available:
             return False
+
+        from google.genai import types  # lazy: see _get_client
 
         try:
             client = self._get_client()

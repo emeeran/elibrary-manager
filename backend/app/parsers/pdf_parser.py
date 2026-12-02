@@ -4,27 +4,46 @@ import asyncio
 import html
 import os
 from pathlib import Path
+from types import ModuleType
+from typing import TYPE_CHECKING
 
-import fitz  # PyMuPDF
 from PIL import Image
 
 from app.exceptions import EbookParsingError
 from app.logging_config import get_logger
-from app.utils import hash_path
-
-# Suppress MuPDF C-library warnings (corrupt profiles, broken xrefs, etc.)
-# These are non-fatal and printed directly to stderr by the native library.
-fitz.TOOLS.mupdf_display_errors(False)
 from app.parsers.image_service import BookImageService
 from app.schemas import BookCreate
+from app.utils import hash_path
+
+if TYPE_CHECKING:
+    import fitz  # PyMuPDF
 
 logger = get_logger(__name__)
+
+# PyMuPDF costs ~14 MB RSS at import, so it is loaded on first PDF parse
+# rather than at app startup (the same approach as content_extractor.py).
+_fitz: ModuleType | None = None
+
+
+def _get_fitz() -> ModuleType:
+    """Return the PyMuPDF module, importing it once on first use.
+
+    MuPDF C-library warnings (corrupt profiles, broken xrefs, etc.) are
+    non-fatal and printed directly to stderr by the native library, so they
+    are silenced right after the import.
+    """
+    global _fitz
+    if _fitz is None:
+        import fitz  # PyMuPDF
+
+        fitz.TOOLS.mupdf_display_errors(False)
+        _fitz = fitz
+    return _fitz
 
 # Max rendered pixel dimension for pixmaps. PyMuPDF allocates the full
 # bitmap before encoding — an uncapped 2x render of a poster-size page can
 # allocate hundreds of MB and OOM-kill the service (MemoryMax=1G in prod).
-# 2048px is above every consumer target: covers are re-encoded to 600x900
-# and page renders are downsized to 1200px wide downstream.
+# 2048px is above every consumer target: covers are re-encoded to 600x900.
 MAX_RENDER_PX = 2048
 
 
@@ -42,7 +61,7 @@ def _clamped_matrix(page: "fitz.Page", scale: float) -> "fitz.Matrix":
     longest = max(page.rect.width, page.rect.height, 1.0) * scale
     if longest > MAX_RENDER_PX:
         scale *= MAX_RENDER_PX / longest
-    return fitz.Matrix(scale, scale)
+    return _get_fitz().Matrix(scale, scale)
 
 
 class PDFParser:
@@ -86,7 +105,7 @@ class PDFParser:
     def _extract_metadata_sync(self, pdf_path: str) -> BookCreate:
         """Synchronous metadata extraction (runs in thread)."""
         try:
-            with fitz.open(pdf_path) as doc:
+            with _get_fitz().open(pdf_path) as doc:
                 meta = doc.metadata or {}
                 total_pages = len(doc)
 
@@ -159,7 +178,7 @@ class PDFParser:
         """
         try:
             # Open PDF with PyMuPDF
-            with fitz.open(pdf_path) as doc:
+            with _get_fitz().open(pdf_path) as doc:
                 if len(doc) == 0:
                     logger.warning(f"PDF has no pages: {pdf_path}")
                     return None
@@ -212,7 +231,7 @@ class PDFParser:
     def _get_chapters_sync(self, pdf_path: str) -> list[tuple[int, str, str]]:
         """Synchronous chapter extraction (runs in thread)."""
         try:
-            with fitz.open(pdf_path) as doc:
+            with _get_fitz().open(pdf_path) as doc:
                 pages: list[tuple[int, str, str]] = []
 
                 for page_num in range(len(doc)):
@@ -272,7 +291,7 @@ class PDFParser:
     def _get_single_chapter_sync(self, pdf_path: str, chapter_index: int) -> tuple[str, str, int]:
         """Synchronous single chapter extraction (runs in thread)."""
         try:
-            with fitz.open(pdf_path) as doc:
+            with _get_fitz().open(pdf_path) as doc:
                 total = len(doc)
 
                 if chapter_index < 0 or chapter_index >= total:
@@ -620,7 +639,7 @@ class PDFParser:
     def _count_chapters_sync(self, pdf_path: str) -> int:
         """Synchronous page count (runs in thread)."""
         try:
-            with fitz.open(pdf_path) as doc:
+            with _get_fitz().open(pdf_path) as doc:
                 return len(doc)
         except Exception as e:
             raise EbookParsingError(f"Failed to count pages: {str(e)}", {"path": pdf_path}) from e
@@ -637,7 +656,7 @@ class PDFParser:
             List of tuples: (chapter_index, chapter_title, concatenated_html).
         """
         try:
-            with fitz.open(pdf_path) as doc:
+            with _get_fitz().open(pdf_path) as doc:
                 toc = doc.get_toc()  # [(level, title, page_number), ...]
                 total_pages = len(doc)
 
@@ -780,52 +799,6 @@ class PDFParser:
 
         return chapters
 
-    async def render_page_as_image(
-        self, pdf_path: str, page_index: int, dpi: int = 150
-    ) -> str | None:
-        """Render a PDF page as an image for faithful layout reproduction.
-
-        Useful for complex layouts (multi-column, textbooks, magazines)
-        where text extraction loses formatting.
-
-        Args:
-            pdf_path: Path to the PDF file.
-            page_index: Zero-based page index.
-            dpi: Resolution for rendering (default 150).
-
-        Returns:
-            URL to the rendered image, or None on failure.
-        """
-        try:
-            with fitz.open(pdf_path) as doc:
-                if page_index < 0 or page_index >= len(doc):
-                    return None
-
-                page = doc[page_index]
-                # Clamp the render so a huge page can't blow past MAX_RENDER_PX
-                mat = _clamped_matrix(page, dpi / 72)  # 72 is the PDF default DPI
-                pix = page.get_pixmap(matrix=mat)
-                img = Image.frombytes("RGB", [pix.width, pix.height], pix.samples)
-
-            img_dir = self._image_service.get_image_dir(pdf_path)
-            filename = f"page_{page_index}.png"
-            filepath = img_dir / filename
-
-            # Resize large images for web delivery
-            max_width = 1200
-            if img.width > max_width:
-                ratio = max_width / img.width
-                new_size = (max_width, int(img.height * ratio))
-                img = img.resize(new_size, Image.Resampling.LANCZOS)
-
-            img.save(filepath, "PNG", optimize=True)
-
-            return self._image_service.get_image_url(pdf_path, filename)
-
-        except Exception as e:
-            logger.warning(f"Failed to render PDF page {page_index} as image: {e}")
-            return None
-
     async def get_table_of_contents(self, pdf_path: str) -> list[dict]:
         """Get table of contents for PDF.
 
@@ -842,7 +815,7 @@ class PDFParser:
             EbookParsingError: If parsing fails
         """
         try:
-            with fitz.open(pdf_path) as doc:
+            with _get_fitz().open(pdf_path) as doc:
                 raw_toc = doc.get_toc()  # Returns [[level, title, page_number], ...]
 
             if raw_toc:

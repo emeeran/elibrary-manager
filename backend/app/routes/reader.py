@@ -187,49 +187,6 @@ async def get_chapter(
     }
 
 
-@router.get("/books/{book_id}/page-image/{page_index}")
-async def get_page_image(
-    book_id: int, page_index: int, request: Request, db: AsyncSession = Depends(get_db)
-) -> dict:
-    """Render a PDF page as an image for faithful layout reproduction.
-
-    Args:
-        book_id: Book primary key.
-        page_index: Zero-based page index.
-        request: FastAPI request (for NAS health check).
-        db: Database session.
-
-    Returns:
-        Dictionary with image URL.
-    """
-    from app.repositories import BookRepository
-
-    repo = BookRepository(db)
-    book = await repo.get_by_id(book_id)
-    if not book:
-        raise ResourceNotFoundError("Book not found", {"book_id": book_id})
-
-    nas_error = await _check_nas_available(book, request)
-    if nas_error:
-        return nas_error
-
-    from app.config import get_config
-    from app.parsers import PDFParser
-
-    config = get_config()
-    parser = PDFParser(
-        covers_path=config.covers_path,
-        book_images_path=config.book_images_path,
-    )
-    image_url = await parser.render_page_as_image(book.path, page_index)
-    if not image_url:
-        raise ResourceNotFoundError(
-            f"Page {page_index} not found", {"book_id": book_id, "page_index": page_index}
-        )
-
-    return {"image_url": image_url}
-
-
 @router.get("/books/{book_id}/chapters")
 async def get_batch_chapters(
     book_id: int, start: int = 0, end: int = 5, db: AsyncSession = Depends(get_db)

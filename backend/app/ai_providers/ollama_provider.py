@@ -1,7 +1,6 @@
 """Unified Ollama API provider for AI summarization (Cloud and Local)."""
 
 import httpx
-from openai import AsyncOpenAI
 
 from app.ai_providers.base import BaseAIProvider
 from app.exceptions import AIServiceError
@@ -84,6 +83,10 @@ class OllamaProvider(BaseAIProvider):
             AIServiceError: If the request fails or returns empty text.
         """
         try:
+            # Lazy import: the openai SDK adds ~9 MB RSS at import; it is
+            # only needed when a completion is actually requested.
+            from openai import AsyncOpenAI
+
             client = AsyncOpenAI(
                 base_url=f"{self._base_url}/v1",
                 api_key="ollama",  # Ollama doesn't require real key
