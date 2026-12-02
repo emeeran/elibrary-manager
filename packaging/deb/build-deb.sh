@@ -8,7 +8,6 @@ set -euo pipefail
 
 # --- Configuration ---
 PKG_NAME="elibrary-manager"
-PKG_VERSION="${1:-0.1.0}"
 PKG_ARCH="amd64"
 PKG_MAINTAINER="eLibrary Manager <noreply@elibrary-manager.local>"
 PKG_DESCRIPTION="Lightweight ebook collection manager with AI-powered chapter summarization.
@@ -28,6 +27,12 @@ PKG_PRIORITY="optional"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 BUILD_DIR="$PROJECT_ROOT/build"
+
+# Version: explicit argument wins; otherwise read it from pyproject.toml so
+# the package can never drift from the project version (the stale hardcoded
+# 0.1.0 shipped long after the project reached 0.3.0).
+PKG_VERSION="${1:-$(python3 -c "import tomllib; print(tomllib.load(open('$PROJECT_ROOT/pyproject.toml','rb'))['project']['version'])" 2>/dev/null || echo 0.3.0)}"
+
 PKG_DIR="$BUILD_DIR/${PKG_NAME}_${PKG_VERSION}_${PKG_ARCH}"
 INSTALL_ROOT="$PKG_DIR/opt/elibrary-manager"
 
@@ -73,8 +78,18 @@ if [ -x "$SYSTEM_PY" ]; then
     uv venv "$INSTALL_ROOT/.venv" --python "$SYSTEM_PY" --clear
 else
     echo "  WARNING: $SYSTEM_PY not found — falling back to uv-managed 3.12"
-    echo "  (only safe if the target system uses the same interpreter layout)"
+    echo "  (pyvenv.cfg is normalized below so the package still resolves the"
+    echo "  target system interpreter)"
     uv venv "$INSTALL_ROOT/.venv" --python 3.12 --clear
+fi
+
+# When the venv was built from uv's managed CPython, its pyvenv.cfg 'home'
+# points into ~/.local/share/uv — a path that does not exist on the target.
+# Repoint it to /usr/bin (where Depends: python3.12 puts the interpreter on
+# Debian) so stdlib and lib-dynload resolve on the installed system. Same
+# CPython version/ABI, so the installed wheels remain valid.
+if grep -q "home = " "$INSTALL_ROOT/.venv/pyvenv.cfg" 2>/dev/null; then
+    sed -i "s|^home = .*|home = /usr/bin|" "$INSTALL_ROOT/.venv/pyvenv.cfg"
 fi
 
 # Export production-only requirements (no dev deps, no hashes)
@@ -84,10 +99,15 @@ if uv export --no-dev --no-hashes > "$REQUIREMENTS_FILE" 2>/dev/null && [ -s "$R
     uv pip install --python "$INSTALL_ROOT/.venv/bin/python" -r "$REQUIREMENTS_FILE"
 else
     echo "  uv export failed, falling back to direct install..."
+    # Mirrors pyproject.toml's dependency list (no [standard] extras — those
+    # pulled sentry-sdk/fastapi-cloud-cli/typer/rich into the runtime).
     uv pip install --python "$INSTALL_ROOT/.venv/bin/python" \
-        "fastapi[standard]>=0.104.0" \
-        "uvicorn[standard]>=0.24.0" \
-        "sqlalchemy[exts]>=2.0.23" \
+        "fastapi>=0.104.0" \
+        "uvicorn>=0.24.0" \
+        "uvloop>=0.19" \
+        "python-multipart>=0.0.9" \
+        "python-dotenv>=1.0.0" \
+        "sqlalchemy[asyncio]>=2.0.23" \
         "aiosqlite>=0.19.0" \
         "ebooklib>=0.18" \
         "beautifulsoup4>=4.12.2" \
@@ -117,6 +137,11 @@ cp -r "$PROJECT_ROOT/backend/app/." "$INSTALL_ROOT/app/"
 # --- Step 5: Copy frontend ---
 echo "[5/12] Copying frontend..."
 cp -r "$PROJECT_ROOT/frontend/." "$INSTALL_ROOT/frontend/"
+# Never ship dev tooling: node_modules alone is ~25 MB of eslint/prettier
+# packages, and the app serves only static/ and templates/. Also drop any
+# bundler output dirs.
+rm -rf "$INSTALL_ROOT/frontend/node_modules" \
+       "$INSTALL_ROOT/frontend/static/js/dist"
 
 # --- Step 6: Copy alembic ---
 echo "[6/12] Copying alembic migrations..."
@@ -169,7 +194,7 @@ Depends: ${PKG_DEPENDS}
 Section: ${PKG_SECTION}
 Priority: ${PKG_PRIORITY}
 Installed-Size: ${INSTALLED_SIZE}
-Homepage: https://github.com/elibrary-manager
+Homepage: https://github.com/emeeran/eLibrary-Manager
 EOF
 
 # --- Step 11: Copy maintainer scripts, service, desktop, icon ---

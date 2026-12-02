@@ -1,7 +1,7 @@
 [Unit]
 Description=eLibrary Manager - Ebook collection manager with AI summaries
 After=network.target
-Documentation=https://github.com/elibrary-manager
+Documentation=https://github.com/emeeran/eLibrary-Manager
 
 [Service]
 Type=simple
