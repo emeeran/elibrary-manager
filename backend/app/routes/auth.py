@@ -36,7 +36,7 @@ async def login_page(request: Request) -> HTMLResponse:
 
     get_config()
     templates = Jinja2Templates(directory="frontend/templates")
-    return templates.TemplateResponse("login.html", {"request": request})
+    return templates.TemplateResponse(request, "login.html")
 
 
 @router.post("/api/auth/login")

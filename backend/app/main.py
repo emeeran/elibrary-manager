@@ -432,7 +432,7 @@ async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONR
 @app.get("/", response_class=HTMLResponse)
 async def library_home(request: Request) -> HTMLResponse:
     """Render library home page."""
-    return templates.TemplateResponse("library.html", {"request": request})
+    return templates.TemplateResponse(request, "library.html")
 
 
 @app.get("/open", response_class=RedirectResponse)
@@ -492,7 +492,7 @@ async def reader_page(book_id: int, request: Request) -> HTMLResponse:
         book_id: Book primary key
         request: FastAPI request
     """
-    return templates.TemplateResponse("reader.html", {"request": request, "book_id": book_id})
+    return templates.TemplateResponse(request, "reader.html", {"book_id": book_id})
 
 
 @app.get("/settings", response_class=HTMLResponse)
@@ -502,13 +502,13 @@ async def settings_page(request: Request) -> HTMLResponse:
     Args:
         request: FastAPI request
     """
-    return templates.TemplateResponse("settings.html", {"request": request})
+    return templates.TemplateResponse(request, "settings.html")
 
 
 @app.get("/maintenance", response_class=HTMLResponse)
 async def maintenance_page(request: Request) -> HTMLResponse:
     """Render maintenance page."""
-    return templates.TemplateResponse("maintenance.html", {"request": request})
+    return templates.TemplateResponse(request, "maintenance.html")
 
 
 if __name__ == "__main__":
