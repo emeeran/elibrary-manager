@@ -13,36 +13,43 @@ COPY pyproject.toml uv.lock ./
 # Install dependencies without dev packages
 RUN uv sync --frozen --no-dev --no-install-project
 
-# Install minifier
-RUN uv pip install csscompressor jsmin
+# Copy application code
+COPY backend/app/ backend/app/
+COPY frontend/ frontend/
 
-# Stage 2: Runtime
+# Minify CSS and JS for production in a throwaway venv, so the minifier
+# packages never reach the runtime image. Use recursive globs so the
+# modularized reader (`js/reader/*.js`) and shared helpers (`js/lib/*.js`)
+# are included.
+RUN uv venv /tmp/minify \
+    && uv pip install --python /tmp/minify/bin/python csscompressor jsmin \
+    && /tmp/minify/bin/python -c "import csscompressor,jsmin;from pathlib import Path;\
+[css.write_text(csscompressor.compress(css.read_text())) for css in Path('frontend/static/css').rglob('*.css') if not css.name.endswith('.min.css')];\
+[js.write_text(jsmin.jsmin(js.read_text())) for js in Path('frontend/static/js').rglob('*.js') if not js.name.endswith('.min.js')]"
 
 # Stage 2: Runtime
 FROM python:3.12-slim
 
 WORKDIR /app
 
-# Copy virtual environment from builder
-COPY --from=builder /app/.venv /app/.venv
+# Create the runtime user before any COPY so `COPY --chown` can name it.
+# (A separate `RUN chown -R /app` step would rewrite every file into a new
+# layer and nearly double the image size.)
+RUN adduser --disabled-password --gecos "" --uid 1000 dawnstar
 
-# Copy application code
-COPY backend/app/ backend/app/
-COPY frontend/ frontend/
+# Copy the virtualenv and application code (CSS/JS already minified in the
+# builder stage).
+COPY --from=builder --chown=dawnstar:dawnstar /app/.venv /app/.venv
+COPY --from=builder --chown=dawnstar:dawnstar /app/backend /app/backend
+COPY --from=builder --chown=dawnstar:dawnstar /app/frontend /app/frontend
 
-# Minify CSS and JS for production. Use recursive globs so the modularized
-# reader (`js/reader/*.js`) and shared helpers (`js/lib/*.js`) are included.
-RUN /app/.venv/bin/python -c "import csscompressor,jsmin;from pathlib import Path;\
-[css.write_text(csscompressor.compress(css.read_text())) for css in Path('frontend/static/css').rglob('*.css') if not css.name.endswith('.min.css')];\
-[js.write_text(jsmin.jsmin(js.read_text())) for js in Path('frontend/static/js').rglob('*.js') if not js.name.endswith('.min.js')]"
-
-# Create data directories and non-root user
-RUN mkdir -p /app/library /app/dawnstar_data /app/static_covers /app/static_book_images && \
-    adduser --disabled-password --gecos "" --uid 1000 dawnstar && \
-    chown -R dawnstar:dawnstar /app
-
-# Entrypoint script to fix volume permissions at runtime
-RUN printf '#!/bin/sh\n# Ensure writable directories exist with correct ownership\nfor dir in /app/dawnstar_data /app/static_covers /app/static_book_images; do\n    mkdir -p "$dir" 2>/dev/null\ndone\nexec "$$@"\n' > /app/entrypoint.sh && chmod +x /app/entrypoint.sh
+# Create data directories and the entrypoint script that fixes volume
+# permissions at runtime.
+RUN mkdir -p /app/library /app/dawnstar_data /app/static_covers /app/static_book_images \
+    && chown dawnstar:dawnstar /app/library /app/dawnstar_data /app/static_covers /app/static_book_images \
+    && printf '#!/bin/sh\n# Ensure writable directories exist with correct ownership\nfor dir in /app/dawnstar_data /app/static_covers /app/static_book_images; do\n    mkdir -p "$dir" 2>/dev/null\ndone\nexec "$$@"\n' > /app/entrypoint.sh \
+    && chmod +x /app/entrypoint.sh \
+    && chown dawnstar:dawnstar /app/entrypoint.sh
 
 USER dawnstar
 
