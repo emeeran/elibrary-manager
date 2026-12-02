@@ -126,15 +126,25 @@ fi
 chown root:elibrary "$CONFIG_FILE" 2>/dev/null || true
 chmod 640 "$CONFIG_FILE"
 
-# Fix venv python symlinks to point to system python3.12
+# Fix venv python symlinks to point to the system interpreter this package
+# was built for. The build ships .venv/bin/python3.X -> /usr/bin/python3.X;
+# resolving it avoids hardcoding a version that may be absent on the target
+# (a stale 3.12 link made the service exit 127 with "No such file or directory").
 VENV_BIN="/opt/elibrary-manager/.venv/bin"
 if [ -d "$VENV_BIN" ]; then
-    # Remove stale symlinks and recreate pointing to system python
-    for target in python python3; do
-        if [ -L "$VENV_BIN/$target" ]; then
-            rm -f "$VENV_BIN/$target"
-            ln -sf /usr/bin/python3.12 "$VENV_BIN/$target"
+    SYSTEM_PY=""
+    for cand in "$VENV_BIN"/python3.[0-9]*; do
+        [ -L "$cand" ] || continue
+        resolved=$(readlink -f "$cand" 2>/dev/null || true)
+        if [ -x "$resolved" ]; then
+            SYSTEM_PY="$resolved"
+            break
         fi
+    done
+    [ -n "$SYSTEM_PY" ] || SYSTEM_PY=$(command -v python3 2>/dev/null || echo /usr/bin/python3)
+    for target in python python3; do
+        rm -f "$VENV_BIN/$target"
+        ln -sf "$SYSTEM_PY" "$VENV_BIN/$target"
     done
 fi
 

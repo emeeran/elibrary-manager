@@ -19,7 +19,9 @@ help:
 	@echo "  make deb-install  - Build and install .deb package"
 
 dev:
-	PYTHONPATH=backend uv run uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+	@PORT=$$(PYTHONPATH=backend uv run python -c "from app.config import get_config; from app.utils import find_available_port; c = get_config(); print(find_available_port(c.app_port, c.app_host))"); \
+	echo "Starting eLibrary Manager on http://localhost:$$PORT"; \
+	PYTHONPATH=backend uv run uvicorn app.main:app --reload --host 0.0.0.0 --port "$$PORT"
 
 test:
 	PYTHONPATH=backend uv run pytest tests/ -v --cov=app --cov-report=html

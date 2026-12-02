@@ -39,7 +39,7 @@ cp .env.example .env
 ### Running
 
 ```bash
-# Development server with auto-reload (binds 0.0.0.0:8000)
+# Development server with auto-reload (auto-picks a free port from APP_PORT)
 make dev
 
 # Or bind localhost with an auto-picked free port:
@@ -52,7 +52,7 @@ make dev
 PYTHONPATH=backend uv run uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 ```
 
-Visit **http://localhost:8000** and log in with `ADMIN_USERNAME` / `ADMIN_PASSWORD`.
+Visit the URL printed at startup (defaults to **http://localhost:8000**) and log in with `ADMIN_USERNAME` / `ADMIN_PASSWORD`.
 
 ### Development Commands
 

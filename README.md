@@ -52,7 +52,7 @@ cp /path/to/ebooks/*.epub library/
 make dev
 ```
 
-Visit **http://localhost:8000** and log in with `ADMIN_USERNAME` / `ADMIN_PASSWORD` (defaults: `admin` / value of `ADMIN_PASSWORD`).
+Visit the URL printed by `make dev` (defaults to **http://localhost:8000**) and log in with `ADMIN_USERNAME` / `ADMIN_PASSWORD` (defaults: `admin` / value of `ADMIN_PASSWORD`).
 
 Alternatives to `make dev`:
 
@@ -229,7 +229,7 @@ eLibrary-Manager/
 
 ```bash
 make help           # List all targets
-make dev            # Run development server with auto-reload (binds 0.0.0.0:8000)
+make dev            # Run development server with auto-reload (auto-picks a free port)
 make run            # Alias for dev
 make test           # Run tests with coverage report
 make lint           # Run ruff + mypy

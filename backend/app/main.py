@@ -44,6 +44,7 @@ from app.routes import (
 )
 from app.security_middleware import CSRFMiddleware, SecurityHeadersMiddleware
 from app.storage.nas import NASStorageBackend
+from app.utils import find_available_port
 
 # Setup logging
 setup_logging()
@@ -514,4 +515,7 @@ async def maintenance_page(request: Request) -> HTMLResponse:
 if __name__ == "__main__":
     import uvicorn
 
-    uvicorn.run("app.main:app", host=config.app_host, port=config.app_port, reload=config.debug)
+    port = find_available_port(config.app_port, config.app_host)
+    if port != config.app_port:
+        logger.warning("Port %s is in use — using %s instead", config.app_port, port)
+    uvicorn.run("app.main:app", host=config.app_host, port=port, reload=config.debug)

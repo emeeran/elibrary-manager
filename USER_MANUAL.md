@@ -61,7 +61,7 @@ EPUB, PDF, MOBI, CBZ, FB2, and Markdown (`.md`).
 
 | Command | What it does |
 |---------|--------------|
-| `make dev` | Development server with auto-reload, binds `0.0.0.0:8000` |
+| `make dev` | Development server with auto-reload; auto-picks a free port from `APP_PORT` |
 | `make run` | Alias for `make dev` |
 | `./run-dev.sh` | Binds `127.0.0.1` and picks the first free port (or set `ELIBRARY_DEV_PORT`) |
 | `./start.sh` | Loads `.env`, picks a free port from `APP_PORT`, opens the browser |
@@ -170,7 +170,7 @@ Make sure the file is inside `LIBRARY_PATH` and in a supported format (EPUB/PDF/
 The compose service is named `elibrary` — use `docker-compose logs -f elibrary`.
 
 **App won't start / port already in use.**
-Use `./run-dev.sh` (auto port pick) or change `APP_PORT`.
+`make dev` and `./run-dev.sh` pick the next free port automatically; alternatively change `APP_PORT`.
 
 **I locked myself out of a hidden book.**
 Unlock attempts lock out after 5 failures; an admin can reveal all hidden books via the admin bulk action.
