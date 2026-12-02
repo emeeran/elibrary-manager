@@ -29,7 +29,7 @@ lint:
 	uv run mypy backend/app/
 
 format:
-	uv run black backend/app/
+	uv run ruff format backend/app/
 	uv run ruff check --fix backend/app/
 
 clean:
@@ -48,7 +48,7 @@ docker-down:
 	docker-compose down
 
 docker-logs:
-	docker-compose logs -f dawnstar
+	docker-compose logs -f elibrary
 
 docker-restart:
 	docker-compose restart

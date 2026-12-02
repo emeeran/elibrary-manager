@@ -1,0 +1,8 @@
+# Trivy ignore list — each entry needs a reason and a removal condition.
+#
+# libzstd1 CVE-2026-124851 (HIGH, information disclosure via uninitialized
+# memory in zstd): the fix (1.5.7+dfsg-1+deb13u1) is published in
+# Debian trixie-security, but the floating python:3.12-slim base image has
+# not been rebuilt with it yet. The app never feeds untrusted zstd input.
+# Remove this entry once `python:3.12-slim` ships the patched libzstd1.
+CVE-2026-124851
