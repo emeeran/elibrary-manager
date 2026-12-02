@@ -324,12 +324,6 @@ Get the content of a specific chapter. For EPUB/MOBI returns HTML content; for P
 }
 ```
 
-### `GET /api/books/{book_id}/page-image/{page_index}`
-
-Render a PDF page as an image (PDF format only).
-
-**Response:** Image file (`image/png`)
-
 ### `GET /api/books/{book_id}/toc`
 
 Get the table of contents for a book.
@@ -627,7 +621,8 @@ Test NAS connection.
 
 ### `GET /api/settings/pdf-viewer` / `POST /api/settings/pdf-viewer`
 
-Get/set the PDF viewing mode (page-image vs. native viewer).
+Get/set whether eLibrary Manager registers itself as the OS default PDF
+handler (spec 014 desktop integration; affects double-clicked PDF files).
 
 ---
 

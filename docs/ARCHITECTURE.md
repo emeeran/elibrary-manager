@@ -112,7 +112,6 @@ Each parser provides:
 
 The PDF parser additionally supports:
 - `get_smart_chapters()` — groups pages into logical chapters
-- `render_page_as_image()` — renders pages as PNG images
 
 `image_service.py` handles cover and inline image extraction/storage, with per-book image directories under `static_book_images/`.
 

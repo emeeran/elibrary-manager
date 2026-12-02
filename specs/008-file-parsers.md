@@ -1,8 +1,8 @@
 # SPEC-008: File Parsers
 
 - **Status:** Active
-- **Version:** 1.2.0
-- **Last Updated:** 2026-11-01
+- **Version:** 1.2.1
+- **Last Updated:** 2026-12-02
 - **Depends On:** None (foundational spec)
 
 ## Purpose
@@ -416,7 +416,7 @@ File Parsers provide the foundational content extraction layer for eLibrary Mana
 #### AC-008.46: PDF Render Dimension Cap
 
 **Given** a PDF page whose dimensions exceed `MAX_RENDER_PX` (2048) on its longest edge at the requested zoom
-**When** a pixmap render is requested (`extract_cover` 2x render, or `render_page_as_image` at caller-supplied DPI)
+**When** a pixmap render is requested (the `extract_cover` 2x page render)
 **Then** the render matrix is scaled down proportionally so the longest output edge equals `MAX_RENDER_PX`
 **And** pages already within the cap render at the requested zoom unchanged
 **And** a degenerate zero-size page does not divide by zero
