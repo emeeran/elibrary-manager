@@ -44,12 +44,22 @@ COPY --from=builder --chown=dawnstar:dawnstar /app/backend /app/backend
 COPY --from=builder --chown=dawnstar:dawnstar /app/frontend /app/frontend
 
 # Create data directories and the entrypoint script that fixes volume
-# permissions at runtime.
+# permissions at runtime. A quoted heredoc copies the script verbatim —
+# the previous printf form escaped "$@" as "$$@", which the entrypoint
+# shell expanded to "<pid>@" so every container died at startup.
 RUN mkdir -p /app/library /app/dawnstar_data /app/static_covers /app/static_book_images \
-    && chown dawnstar:dawnstar /app/library /app/dawnstar_data /app/static_covers /app/static_book_images \
-    && printf '#!/bin/sh\n# Ensure writable directories exist with correct ownership\nfor dir in /app/dawnstar_data /app/static_covers /app/static_book_images; do\n    mkdir -p "$dir" 2>/dev/null\ndone\nexec "$$@"\n' > /app/entrypoint.sh \
-    && chmod +x /app/entrypoint.sh \
-    && chown dawnstar:dawnstar /app/entrypoint.sh
+    && chown dawnstar:dawnstar /app/library /app/dawnstar_data /app/static_covers /app/static_book_images
+
+COPY <<'EOF' /app/entrypoint.sh
+#!/bin/sh
+# Ensure writable directories exist with correct ownership
+for dir in /app/dawnstar_data /app/static_covers /app/static_book_images; do
+    mkdir -p "$dir" 2>/dev/null
+done
+exec "$@"
+EOF
+
+RUN chmod +x /app/entrypoint.sh && chown dawnstar:dawnstar /app/entrypoint.sh
 
 USER dawnstar
 
