@@ -146,7 +146,7 @@ table here; update `specs/INDEX.md` instead.
 - Persists the database in `./dawnstar_data`
 - Extracts covers to `./static_covers`
 - Publishes port 8000 (hardcoded in docker-compose.yml; `APP_PORT` only affects non-Docker runs)
-- Optional profile-gated Ollama sidecar: `docker-compose --profile ollama up -d`
+- Optional profile-gated Ollama sidecar: `docker-compose --profile ai up -d`
 
 A Debian package path also exists: `make deb` builds via `packaging/deb/build-deb.sh`
 (systemd unit `elibrary-manager.service`, `EnvironmentFile=/etc/elibrary-manager/config.env`).

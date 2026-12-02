@@ -1,0 +1,17 @@
+#!/bin/bash
+# Orb setup: install the Python toolchain and prepare runtime directories.
+# Idempotent — safe to run on every orb start.
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+echo "[setup] syncing Python dependencies (uv)"
+uv sync --quiet
+
+# Gitignored runtime state directories. app.main creates covers/ and
+# book-images/ at import and the SQLite parent directory at startup, but
+# creating them here keeps tests and dev servers working from a fresh
+# checkout regardless.
+mkdir -p library dawnstar_data static_covers static_book_images
+
+echo "[setup] done"

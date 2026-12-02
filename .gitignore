@@ -23,7 +23,7 @@ MANIFEST
 prod-agent/
 .claude/
 .codacy/
-.git*/
+.git/
 local/
 
 
@@ -80,3 +80,8 @@ frontend/static/js/dist/
 
 # Ignore vscode AI rules
 .github/instructions/codacy.instructions.md
+
+# Local process artifacts (kept on disk, not in git)
+.pipeline/
+.claude/
+.codacy/
