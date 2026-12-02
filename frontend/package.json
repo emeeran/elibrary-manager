@@ -6,6 +6,7 @@
   "type": "module",
   "scripts": {
     "lint": "eslint static/js",
+    "lint:modular": "eslint static/js/lib static/js/reader static/js/opds.js",
     "lint:fix": "eslint static/js --fix",
     "format": "prettier --write static/js/**/*.js"
   },

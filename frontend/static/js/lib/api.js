@@ -17,7 +17,7 @@
  * header, which the browser always sends.
  */
 
-/* exported ApiError, apiFetch, apiRequest, apiGet, apiPost, apiPut, apiDelete, apiBeacon */
+/* exported ApiError, apiFetch, apiRequest, apiGet, apiPost, apiPut, apiDelete, apiBeacon, logout */
 
 class ApiError extends Error {
   constructor(message, { status = 0, response = null, body = null } = {}) {
@@ -107,6 +107,22 @@ function apiPut(url, body, options = {}) {
 
 function apiDelete(url, options = {}) {
   return apiRequest(url, { method: "DELETE", ...options });
+}
+
+/**
+ * Log out the current session (the server bumps its session epoch, which
+ * invalidates the cookie) and return to the login page. Redirects even when
+ * the request fails — the login page is public, so retrying from there is
+ * always safe.
+ */
+async function logout() {
+  try {
+    await apiPost("/api/auth/logout");
+  } catch (error) {
+    console.error("Logout failed:", error);
+  } finally {
+    window.location.href = "/login";
+  }
 }
 
 /** Best-effort fire-and-forget (page unload, analytics). Returns success bool. */

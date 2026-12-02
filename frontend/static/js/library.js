@@ -2407,7 +2407,7 @@ async function saveDailyGoal(minutes) {
   try {
     await apiPost("/api/settings", { daily_goal_minutes: String(value) });
     showNotification("Daily goal updated", "success");
-    loadStatsPanel();
+    loadReadingStats();
   } catch (error) {
     showNotification(error.message, "error");
   }

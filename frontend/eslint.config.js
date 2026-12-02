@@ -16,7 +16,6 @@ export default [
       globals: {
         ...globals.browser,
         // App-level globals exposed by the existing monoliths.
-        IcecreamReader: "readonly",
         LibraryApp: "readonly",
         TTSEngine: "readonly",
       },
