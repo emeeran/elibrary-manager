@@ -312,8 +312,6 @@ class LibraryScanner:
                 return await parser.extract_cover(ebook_path)
         return None
 
-        return None
-
     async def get_chapters(self, ebook_path: str) -> list[tuple[int, str, str]]:
         """Get chapters using the appropriate parser.
 

@@ -78,7 +78,7 @@ class DatabaseManager:
 
             # SQLite performance pragmas (see ``apply_sqlite_pragmas``).
             @event.listens_for(self._engine.sync_engine, "connect")
-            def _set_sqlite_pragmas(dbapi_conn: Any, connection_record: Any) -> None:
+            def _set_sqlite_pragmas(dbapi_conn: Any, _connection_record: Any) -> None:
                 apply_sqlite_pragmas(dbapi_conn)
 
             logger.info(f"Database engine created: {self.config.database_url}")

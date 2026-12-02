@@ -191,7 +191,7 @@ class CalibreImporter:
                     language=r["languages"] or None,
                     isbn=isbn,
                     rating=rating,
-                    subjects=_split_tags(r["tags"], r["title"]),
+                    subjects=_split_tags(r["tags"]),
                     book_rel_path=r["path"] or "",
                     last_modified=_normalize_last_modified(r["last_modified"]),
                     series=r["series"],
@@ -399,7 +399,7 @@ def _normalize_last_modified(value: str | None) -> str | None:
     return text or None
 
 
-def _split_tags(tags: str | None, fallback_title: str | None) -> list[str]:
+def _split_tags(tags: str | None) -> list[str]:
     """Split a Calibre ``GROUP_CONCAT`` tag string into a deduped list."""
     if not tags:
         return []

@@ -4,7 +4,7 @@ import asyncio
 import json
 import uuid
 import zipfile
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, Awaitable, Callable
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
@@ -35,6 +35,68 @@ router = APIRouter(prefix="/api/maintenance", tags=["maintenance"])
 logger = get_logger(__name__)
 
 _active_tasks: set[str] = set()
+
+# Progress callback: (processed, total) -> None. A maintenance job runs
+# against a fresh MaintenanceService and returns the completion message
+# plus an optional error list.
+ProgressCallback = Callable[[int, int], Awaitable[None]]
+MaintenanceJob = Callable[[MaintenanceService, ProgressCallback], Awaitable[tuple[str, list[str] | None]]]
+
+
+async def _start_maintenance_task(label: str, job: MaintenanceJob) -> str:
+    """Run a maintenance job as a background task with progress reporting.
+
+    Guarded by ``_active_tasks`` (one job at a time), reports progress into
+    ``scan_store`` under a short task id, and always clears the guard. The
+    job runs against its own database session.
+
+    Args:
+        label: Human-readable label used in progress messages and failure logs.
+        job: Async callable receiving the service and a progress callback;
+            returns the completion message and an optional error list.
+
+    Returns:
+        Task id for polling via ``/api/maintenance/progress/{task_id}``.
+
+    Raises:
+        HTTPException: 409 when another maintenance task is already running.
+    """
+    if _active_tasks:
+        raise HTTPException(
+            status_code=409,
+            detail="A maintenance task is already running. Wait for it to finish.",
+        )
+
+    task_id = uuid.uuid4().hex[:8]
+    scan_store.create(task_id)
+    _active_tasks.add(task_id)
+
+    async def _run() -> None:
+        try:
+            async with db_manager.get_session() as db:
+                service = MaintenanceService(db)
+
+                async def progress_cb(processed: int, total: int) -> None:
+                    scan_store.update(
+                        task_id,
+                        processed=processed,
+                        total_found=total,
+                        message=f"{label}: {processed}/{total}",
+                    )
+
+                message, errors = await job(service, progress_cb)
+                completed: dict[str, object] = {"status": "completed", "message": message}
+                if errors is not None:
+                    completed["errors"] = errors
+                scan_store.update(task_id, **completed)
+        except Exception as e:
+            logger.error(f"{label} task failed: {e}")
+            scan_store.update(task_id, status="failed", message=str(e))
+        finally:
+            _active_tasks.discard(task_id)
+
+    asyncio.create_task(_run())
+    return task_id
 
 
 # ---- Summary ----
@@ -79,45 +141,13 @@ async def purge_stale_books(
             service = MaintenanceService(db)
             return await service.purge_stale_books(dry_run=True)
 
-    if _active_tasks:
-        raise HTTPException(
-            status_code=409,
-            detail="A maintenance task is already running. Wait for it to finish.",
-        )
+    async def purge_job(
+        service: MaintenanceService, progress_cb: ProgressCallback
+    ) -> tuple[str, list[str] | None]:
+        result = await service.purge_stale_books(dry_run=False, progress_callback=progress_cb)
+        return result.message, result.errors
 
-    task_id = uuid.uuid4().hex[:8]
-    scan_store.create(task_id)
-    _active_tasks.add(task_id)
-
-    async def _run() -> None:
-        try:
-            async with db_manager.get_session() as db:
-                service = MaintenanceService(db)
-
-                async def progress_cb(processed: int, total: int) -> None:
-                    scan_store.update(
-                        task_id,
-                        processed=processed,
-                        total_found=total,
-                        message=f"Purging stale books: {processed}/{total}",
-                    )
-
-                result = await service.purge_stale_books(
-                    dry_run=False, progress_callback=progress_cb
-                )
-                scan_store.update(
-                    task_id,
-                    status="completed",
-                    message=result.message,
-                    errors=result.errors,
-                )
-        except Exception as e:
-            logger.error(f"Stale purge task failed: {e}")
-            scan_store.update(task_id, status="failed", message=str(e))
-        finally:
-            _active_tasks.discard(task_id)
-
-    asyncio.create_task(_run())
+    task_id = await _start_maintenance_task("Purging stale books", purge_job)
     return {"task_id": task_id, "status": "started"}
 
 
@@ -154,43 +184,13 @@ async def dedup_books(
             service = MaintenanceService(db)
             return await service.dedup_books(dry_run=True)
 
-    if _active_tasks:
-        raise HTTPException(
-            status_code=409,
-            detail="A maintenance task is already running. Wait for it to finish.",
-        )
+    async def dedup_job(
+        service: MaintenanceService, progress_cb: ProgressCallback
+    ) -> tuple[str, list[str] | None]:
+        result = await service.dedup_books(dry_run=False, progress_callback=progress_cb)
+        return result.message, result.errors
 
-    task_id = uuid.uuid4().hex[:8]
-    scan_store.create(task_id)
-    _active_tasks.add(task_id)
-
-    async def _run() -> None:
-        try:
-            async with db_manager.get_session() as db:
-                service = MaintenanceService(db)
-
-                async def progress_cb(processed: int, total: int) -> None:
-                    scan_store.update(
-                        task_id,
-                        processed=processed,
-                        total_found=total,
-                        message=f"Deduplicating: {processed}/{total}",
-                    )
-
-                result = await service.dedup_books(dry_run=False, progress_callback=progress_cb)
-                scan_store.update(
-                    task_id,
-                    status="completed",
-                    message=result.message,
-                    errors=result.errors,
-                )
-        except Exception as e:
-            logger.error(f"Dedup task failed: {e}")
-            scan_store.update(task_id, status="failed", message=str(e))
-        finally:
-            _active_tasks.discard(task_id)
-
-    asyncio.create_task(_run())
+    task_id = await _start_maintenance_task("Deduplicating", dedup_job)
     return {"task_id": task_id, "status": "started"}
 
 
@@ -256,46 +256,16 @@ async def reoptimize_covers(
     Returns a ``task_id`` immediately. Frees disk and speeds grid loads —
     MOBI covers in particular were previously stored at full embedded size.
     """
-    if _active_tasks:
-        raise HTTPException(
-            status_code=409,
-            detail="A maintenance task is already running. Wait for it to finish.",
+    async def reoptimize_job(
+        service: MaintenanceService, progress_cb: ProgressCallback
+    ) -> tuple[str, list[str] | None]:
+        result = await service.reoptimize_covers(
+            threshold_bytes=threshold_kb * 1024,
+            progress_callback=progress_cb,
         )
-    task_id = uuid.uuid4().hex[:8]
-    scan_store.create(task_id)
-    _active_tasks.add(task_id)
+        return f"Optimized {result['optimized']} covers; freed {result['freed'] / 1048576:.1f} MB", None
 
-    async def _run() -> None:
-        try:
-            async with db_manager.get_session() as db:
-                service = MaintenanceService(db)
-
-                async def progress_cb(processed: int, total: int) -> None:
-                    scan_store.update(
-                        task_id,
-                        processed=processed,
-                        total_found=total,
-                        message=f"Re-optimizing covers: {processed}/{total}",
-                    )
-
-                result = await service.reoptimize_covers(
-                    threshold_bytes=threshold_kb * 1024,
-                    progress_callback=progress_cb,
-                )
-                scan_store.update(
-                    task_id,
-                    status="completed",
-                    message=(
-                        f"Optimized {result['optimized']} covers; "
-                        f"freed {result['freed'] / 1048576:.1f} MB"
-                    ),
-                )
-        except Exception as e:
-            scan_store.update(task_id, status="failed", message=str(e))
-        finally:
-            _active_tasks.discard(task_id)
-
-    asyncio.create_task(_run())
+    task_id = await _start_maintenance_task("Re-optimizing covers", reoptimize_job)
     return {"task_id": task_id, "status": "started"}
 
 
