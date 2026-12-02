@@ -505,3 +505,143 @@ class OpdsCatalog(Base):
 
     def __repr__(self) -> str:
         return f"<OpdsCatalog(id={self.id}, name={self.name!r})>"
+
+
+class Audiobook(Base):
+    """A local audiobook file and its playback/metadata state (spec 016).
+
+    Audiobooks are a dedicated entity rather than ``Book`` rows: they stream
+    through a Range-capable endpoint, carry narrator/ASIN metadata, and have
+    seek-based progress instead of chapters of text. ``Audible`` metadata is
+    synced by ASIN through the public catalog API (metadata only — no account
+    credentials and no DRM removal).
+
+    Attributes:
+        id: Primary key
+        title: Audiobook title
+        author: Author name
+        narrator: Narrator name
+        path: Absolute path to the audio file (unique)
+        cover_path: Cover filename relative to ``audiobook_covers_path``
+        format: Uppercase container label (M4B, MP3, FLAC, …)
+        duration_seconds: Total runtime in seconds
+        file_size: File size in bytes
+        total_chapters: Number of chapter markers (denormalized for lists)
+        asin: Audible ASIN, when known
+        series: Series name
+        series_index: Position within the series
+        drm_protected: True for AAX/AAXC containers (not playable without
+            external DRM removal, which eLM does not perform)
+        progress: Playback progress, 0–100
+        last_position_seconds: Resume position in seconds
+        is_favorite: User flag
+        is_deleted: Soft-delete flag
+        added_date: When the audiobook was indexed
+        last_played_date: Last playback update
+        updated_at: Last metadata update
+    """
+
+    __tablename__ = "audiobooks"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    title: Mapped[str] = mapped_column(String(500), nullable=False, index=True)
+    author: Mapped[str | None] = mapped_column(String(300), nullable=True, index=True)
+    narrator: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    path: Mapped[str] = mapped_column(String(1000), nullable=False, unique=True)
+    cover_path: Mapped[str | None] = mapped_column(String(1000), nullable=True)
+    format: Mapped[str] = mapped_column(String(20), nullable=False, default="M4B")
+
+    duration_seconds: Mapped[float] = mapped_column(Float, default=0.0)
+    file_size: Mapped[int] = mapped_column(Integer, default=0)
+    total_chapters: Mapped[int] = mapped_column(Integer, default=0)
+
+    asin: Mapped[str | None] = mapped_column(String(20), nullable=True, index=True)
+    publisher: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    publish_date: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
+    language: Mapped[str | None] = mapped_column(String(30), nullable=True)
+    series: Mapped[str | None] = mapped_column(String(255), nullable=True, index=True)
+    series_index: Mapped[float | None] = mapped_column(Float, nullable=True)
+    drm_protected: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default="0", index=True
+    )
+
+    progress: Mapped[float] = mapped_column(Float, default=0.0, index=True)
+    last_position_seconds: Mapped[float] = mapped_column(Float, default=0.0)
+    is_favorite: Mapped[bool] = mapped_column(Boolean, default=False, index=True)
+    is_deleted: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=sa.false(), index=True
+    )
+
+    added_date: Mapped[datetime] = mapped_column(
+        DateTime, default=lambda: datetime.now(UTC), nullable=False, index=True
+    )
+    last_played_date: Mapped[datetime | None] = mapped_column(DateTime, nullable=True, index=True)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        default=lambda: datetime.now(UTC),
+        nullable=False,
+        onupdate=lambda: datetime.now(UTC),
+    )
+
+    chapters: Mapped[list["AudiobookChapter"]] = relationship(
+        "AudiobookChapter",
+        back_populates="audiobook",
+        cascade="all, delete-orphan",
+        lazy="selectin",
+        order_by="AudiobookChapter.chapter_index",
+    )
+
+    __table_args__ = (
+        Index("ix_audiobooks_favorite_deleted", "is_favorite", "is_deleted"),
+        Index("ix_audiobooks_deleted_added", "is_deleted", "added_date"),
+        Index("ix_audiobooks_deleted_title", "is_deleted", "title"),
+    )
+
+    def __repr__(self) -> str:
+        return f"<Audiobook(id={self.id}, title={self.title!r}, format={self.format!r})>"
+
+
+class AudiobookChapter(Base):
+    """A chapter marker inside an audiobook file (spec 016).
+
+    Populated from M4B ``chpl`` atoms or MP3 ID3 ``CHAP`` frames. Files with no
+    embedded markers get a single synthetic chapter spanning the whole file so
+    the player always has a chapter list.
+
+    Attributes:
+        id: Primary key
+        audiobook_id: Foreign key to Audiobook (cascade delete)
+        chapter_index: Zero-based ordering
+        title: Chapter title
+        start_seconds: Offset from the start of the file
+        end_seconds: End offset, when known
+    """
+
+    __tablename__ = "audiobook_chapters"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    audiobook_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("audiobooks.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    chapter_index: Mapped[int] = mapped_column(Integer, nullable=False)
+    title: Mapped[str] = mapped_column(String(500), nullable=False)
+    start_seconds: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    end_seconds: Mapped[float | None] = mapped_column(Float, nullable=True)
+
+    audiobook: Mapped["Audiobook"] = relationship("Audiobook", back_populates="chapters")
+
+    __table_args__ = (
+        Index(
+            "ix_audiobook_chapters_book_chapter",
+            "audiobook_id",
+            "chapter_index",
+            unique=True,
+        ),
+    )
+
+    def __repr__(self) -> str:
+        return (
+            f"<AudiobookChapter(audiobook_id={self.audiobook_id}, "
+            f"chapter_index={self.chapter_index})>"
+        )

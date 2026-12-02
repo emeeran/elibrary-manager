@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>eLibrary Manager - Audiobooks</title>
+    <script>
+        // Apply the saved theme before first paint so this page follows the
+        // library/reader instead of flashing the default light theme.
+        document.documentElement.dataset.theme =
+            localStorage.getItem("dawnstar_theme") || "day";
+    </script>
+    <link rel="stylesheet" href="/static/css/main.css?v=29">
+    <link rel="icon" href="/static/images/dawnstar-mark.png" type="image/png" />
+</head>
+
+<body>
+    <a href="#main-content" class="skip-link">Skip to main content</a>
+
+    <div class="app-container">
+        <!-- ========================================
+             SIDEBAR
+             ======================================== -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-resize-handle" id="sidebar-resize-handle"></div>
+            <button class="sidebar-collapse-btn" onclick="toggleSidebar()" title="Toggle sidebar">
+                <svg id="collapse-icon" width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12l4.58-4.59z" />
+                </svg>
+            </button>
+
+            <div class="sidebar-logo">
+                <div class="logo-icon">
+                    <img src="/static/images/dawnstar-mark.png" width="36" height="36" alt="" />
+                </div>
+                <div class="logo-text-group">
+                    <span class="logo-text">eLibrary</span>
+                    <span class="logo-subtitle">Manager</span>
+                </div>
+                <span class="logo-badge">PRO</span>
+            </div>
+
+            <nav class="sidebar-nav" aria-label="Audiobook navigation">
+                <div class="sidebar-nav-section">
+                    <div class="sidebar-nav-section-title">Library</div>
+
+                    <div class="nav-item" onclick="window.location.href='/'" role="button" tabindex="0"
+                        aria-label="All books">
+                        <div class="nav-item-icon">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                <path
+                                    d="M18 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 4h5v8l-2.5-1.5L6 12V4z" />
+                            </svg>
+                        </div>
+                        <span class="nav-item-text">All Books</span>
+                    </div>
+
+                    <div class="nav-item active" onclick="window.location.href='/audiobooks'" role="button"
+                        tabindex="0" aria-current="page" aria-label="Audiobooks">
+                        <div class="nav-item-icon">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                <path
+                                    d="M12 3a9 9 0 0 0-9 9v5a3 3 0 0 0 3 3h1v-8H5v-1a7 7 0 1 1 14 0v1h-2v8h1a3 3 0 0 0 3-3v-5a9 9 0 0 0-9-9zm-4 9h1v7H8v-7zm7 0h1v7h-1v-7z" />
+                            </svg>
+                        </div>
+                        <span class="nav-item-text">Audiobooks</span>
+                        <span class="nav-item-count" id="count-audiobooks">0</span>
+                    </div>
+                </div>
+
+                <div class="sidebar-nav-section">
+                    <div class="sidebar-nav-section-title">Settings</div>
+
+                    <div class="nav-item" onclick="window.location.href='/settings'">
+                        <div class="nav-item-icon">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                                <path
+                                    d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L3.16 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.07.62-.07.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.04.24.24.41.48.41h3.84c.24 0 .43-.17.47-.41l.36-2.54c.59-.24 1.13-.57 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z" />
+                            </svg>
+                        </div>
+                        <span class="nav-item-text">Settings</span>
+                    </div>
+
+                    <div class="nav-item" onclick="window.location.href='/maintenance'">
+                        <div class="nav-item-icon">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                                <path
+                                    d="M22.7 19l-9.1-9.1c.9-2.3.4-5-1.5-6.9-2-2-5-2.4-7.4-1.3L9 6 6 9 1.6 4.7C.4 7.1.9 10.1 2.9 12.1c1.9 1.9 4.6 2.4 6.9 1.5l9.1 9.1c.4.4 1 .4 1.4 0l2.3-2.3c.5-.4.5-1.1.1-1.4z" />
+                            </svg>
+                        </div>
+                        <span class="nav-item-text">Maintenance</span>
+                    </div>
+
+                    <div class="nav-item" onclick="logout()" role="button" tabindex="0" aria-label="Log out">
+                        <div class="nav-item-icon">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                                <path
+                                    d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.59L17 17l5-5-5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z" />
+                            </svg>
+                        </div>
+                        <span class="nav-item-text">Logout</span>
+                    </div>
+                </div>
+            </nav>
+
+            <div class="sidebar-footer">
+                <span class="sidebar-footer-text">eLibrary Manager</span>
+                <span class="sidebar-footer-version">v1.1.0</span>
+            </div>
+        </aside>
+
+        <!-- ========================================
+             MAIN CONTENT
+             ======================================== -->
+        <main class="main-content" id="main-content">
+            <button class="sidebar-expand-btn" id="sidebar-expand-btn" onclick="toggleSidebar()"
+                title="Show sidebar">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M10 6L8.59 7.41 13.17 14l-4.58-4.59L10 14l6-6z" />
+                </svg>
+            </button>
+
+            <header class="content-header">
+                <div class="header-left">
+                    <h1 class="ab-page-title">Audiobooks</h1>
+                    <button class="toolbar-btn toolbar-btn-primary" onclick="openUploadModal()"
+                        title="Upload audiobook">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M9 16h6v-6h4l-7-7-7 7h4zm-4 2h14v2H5z" />
+                        </svg>
+                    </button>
+                    <button class="toolbar-btn" onclick="scanAudiobooks()" title="Scan audiobook folder">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                            <path
+                                d="M17.65 6.35A7.958 7.958 0 0012 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0112 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z" />
+                        </svg>
+                    </button>
+                    <button class="toolbar-btn" id="ab-sync-all" onclick="syncAllAudible()"
+                        title="Sync all ASINs from Audible">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                            <path
+                                d="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46A7.93 7.93 0 0020 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74A7.93 7.93 0 004 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z" />
+                        </svg>
+                    </button>
+                    <span id="ab-count" class="ab-count" aria-live="polite"></span>
+                </div>
+
+                <div class="header-right">
+                    <div class="search-wrapper">
+                        <input type="text" id="ab-search" class="search-input"
+                            placeholder="Search audiobooks" aria-label="Search audiobooks">
+                        <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24"
+                            fill="currentColor" aria-hidden="true">
+                            <path
+                                d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" />
+                        </svg>
+                    </div>
+                    <select id="ab-sort" class="sort-select" aria-label="Sort audiobooks">
+                        <option value="added_date:desc">Date added (newest)</option>
+                        <option value="added_date:asc">Date added (oldest)</option>
+                        <option value="title:asc">Title (A-Z)</option>
+                        <option value="title:desc">Title (Z-A)</option>
+                        <option value="author:asc">Author (A-Z)</option>
+                        <option value="duration:desc">Duration (longest)</option>
+                        <option value="progress:desc">Progress</option>
+                        <option value="last_played:desc">Last played</option>
+                    </select>
+                    <button class="toolbar-btn" id="theme-toggle" onclick="cycleTheme()"
+                        title="Switch theme (day/sepia/night)" aria-label="Switch theme">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" id="theme-toggle-icon">
+                            <path
+                                d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.36-6.36l-.71.71M6.34 17.66l-.71.71m12.02 0l-.71-.71M6.34 6.34l-.71-.71M12 7a5 5 0 100 10 5 5 0 000-10z" />
+                        </svg>
+                    </button>
+                </div>
+            </header>
+
+            <div class="book-grid-container ab-grid-container">
+                <div id="audiobook-grid" class="ab-grid" role="list" aria-label="Audiobook library"></div>
+                <div id="ab-empty" class="empty-state hidden">
+                    <svg width="56" height="56" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                        <path
+                            d="M12 3a9 9 0 0 0-9 9v5a3 3 0 0 0 3 3h1v-8H5v-1a7 7 0 1 1 14 0v1h-2v8h1a3 3 0 0 0 3-3v-5a9 9 0 0 0-9-9z" />
+                    </svg>
+                    <h2 class="empty-state-title">No audiobooks yet</h2>
+                    <p class="empty-state-text">
+                        Drop M4B, M4A, MP3, FLAC, OGG, OPUS, AAC, or AAX files into
+                        your configured audiobook folder, or upload one.
+                    </p>
+                    <button class="empty-state-btn-primary" onclick="openUploadModal()">Upload audiobook</button>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- ========================================
+         PLAYER DOCK
+         ======================================== -->
+    <div class="ab-player hidden" id="ab-player" role="region" aria-label="Audiobook player">
+        <div class="ab-player-now">
+            <div class="ab-player-cover" id="abp-cover-wrap">
+                <img id="abp-cover" alt="" />
+            </div>
+            <div class="ab-player-meta">
+                <div class="ab-player-title" id="abp-title">No audiobook selected</div>
+                <div class="ab-player-sub" id="abp-sub"></div>
+                <div class="ab-player-chapter" id="abp-chapter"></div>
+            </div>
+        </div>
+
+        <div class="ab-player-center">
+            <div class="ab-player-controls">
+                <button class="ab-ctrl" onclick="prevChapter()" title="Previous chapter"
+                    aria-label="Previous chapter">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M6 6h2v12H6zm3.5 6l8.5 6V6z" />
+                    </svg>
+                </button>
+                <button class="ab-ctrl ab-skip" onclick="skipBy(-30)" title="Back 30 seconds"
+                    aria-label="Back 30 seconds">30</button>
+                <button class="ab-ctrl ab-ctrl-play" id="abp-play" onclick="togglePlay()"
+                    aria-label="Play">
+                    <svg id="abp-play-icon" width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M8 5v14l11-7z" />
+                    </svg>
+                </button>
+                <button class="ab-ctrl ab-skip" onclick="skipBy(30)" title="Forward 30 seconds"
+                    aria-label="Forward 30 seconds">30</button>
+                <button class="ab-ctrl" onclick="nextChapter()" title="Next chapter"
+                    aria-label="Next chapter">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M16 6h2v12h-2zM6 18l8.5-6L6 6z" />
+                    </svg>
+                </button>
+            </div>
+            <div class="ab-seek-row">
+                <span class="ab-time" id="abp-current">0:00</span>
+                <input type="range" class="ab-seek" id="abp-seek" min="0" max="100" step="0.1" value="0"
+                    oninput="seekTo(parseFloat(this.value))" aria-label="Playback position">
+                <span class="ab-time" id="abp-duration">0:00</span>
+            </div>
+        </div>
+
+        <div class="ab-player-right">
+            <button class="ab-ctrl" id="abp-chapters-btn" onclick="toggleChapterPanel()"
+                title="Chapters" aria-label="Chapters">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z" />
+                </svg>
+            </button>
+            <select id="abp-rate" class="ab-rate" onchange="setRate(this.value)" aria-label="Playback speed">
+                <option value="0.75">0.75×</option>
+                <option value="1" selected>1×</option>
+                <option value="1.25">1.25×</option>
+                <option value="1.5">1.5×</option>
+                <option value="1.75">1.75×</option>
+                <option value="2">2×</option>
+            </select>
+            <div class="ab-volume">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05A4.47 4.47 0 0 0 16.5 12z" />
+                </svg>
+                <input type="range" id="abp-volume" min="0" max="100" value="80"
+                    oninput="setVolume(this.value)" aria-label="Volume">
+            </div>
+            <button class="ab-ctrl" onclick="closePlayer()" title="Close player" aria-label="Close player">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                    <path
+                        d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" />
+                </svg>
+            </button>
+        </div>
+
+        <div class="ab-chapters-panel hidden" id="abp-chapters"></div>
+    </div>
+
+    <!-- ========================================
+         MODALS
+         ======================================== -->
+
+    <div id="ab-upload-modal" class="modal-overlay hidden">
+        <div class="modal">
+            <div class="modal-header">
+                <h2 class="modal-title">Upload Audiobook</h2>
+                <button class="modal-close" onclick="closeModal('ab-upload-modal')">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                        <path
+                            d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" />
+                    </svg>
+                </button>
+            </div>
+            <form id="ab-upload-form" onsubmit="handleUpload(event)">
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label class="form-label">Audio file</label>
+                        <div class="file-input-wrapper">
+                            <input type="file" name="file" id="ab-file-input" class="file-input"
+                                accept=".m4b,.m4a,.mp4,.mp3,.flac,.ogg,.oga,.opus,.aac,.aax,.aaxc" required>
+                            <div class="file-input-display" id="ab-file-display">
+                                <svg class="file-input-icon" width="24" height="24" viewBox="0 0 24 24"
+                                    fill="currentColor">
+                                    <path d="M9 16h6v-6h4l-7-7-7 7h4zm-4 2h14v2H5z" />
+                                </svg>
+                                <span class="file-input-text" id="ab-file-text">Drop file here or click to browse</span>
+                            </div>
+                        </div>
+                        <p class="form-hint">
+                            Supported: M4B, M4A, MP3, FLAC, OGG, OPUS, AAC. AAX/AAXC files can be
+                            indexed for metadata, but their DRM prevents playback in the browser.
+                        </p>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary"
+                        onclick="closeModal('ab-upload-modal')">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="ab-upload-submit">Upload</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="ab-edit-modal" class="modal-overlay hidden">
+        <div class="modal" style="max-width:680px;">
+            <div class="modal-header">
+                <h2 class="modal-title">Audiobook Details</h2>
+                <button class="modal-close" onclick="closeModal('ab-edit-modal')">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                        <path
+                            d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" />
+                    </svg>
+                </button>
+            </div>
+            <form id="ab-edit-form" onsubmit="saveAudiobookEdits(event)">
+                <div class="modal-body">
+                    <input type="hidden" id="ab-edit-id">
+                    <div class="ab-edit-grid">
+                        <div class="form-group">
+                            <label class="form-label" for="ab-edit-title">Title</label>
+                            <input type="text" id="ab-edit-title" class="form-input" required maxlength="500">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="ab-edit-author">Author</label>
+                            <input type="text" id="ab-edit-author" class="form-input" maxlength="300">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="ab-edit-narrator">Narrator</label>
+                            <input type="text" id="ab-edit-narrator" class="form-input" maxlength="300">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="ab-edit-asin">Audible ASIN</label>
+                            <input type="text" id="ab-edit-asin" class="form-input" maxlength="10"
+                                placeholder="e.g. B08G9PRS1K" style="text-transform:uppercase;">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="ab-edit-series">Series</label>
+                            <input type="text" id="ab-edit-series" class="form-input" maxlength="255">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="ab-edit-series-index">Series index</label>
+                            <input type="number" id="ab-edit-series-index" class="form-input" min="0" step="0.1">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="ab-edit-publisher">Publisher</label>
+                            <input type="text" id="ab-edit-publisher" class="form-input" maxlength="300">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="ab-edit-publish-date">Publish date</label>
+                            <input type="text" id="ab-edit-publish-date" class="form-input" maxlength="50">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="ab-edit-language">Language</label>
+                            <input type="text" id="ab-edit-language" class="form-input" maxlength="30">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="flex items-center gap-2 cursor-pointer">
+                            <input type="checkbox" id="ab-edit-favorite">
+                            <span class="text-sm">Mark as favorite</span>
+                        </label>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="ab-edit-description">Description</label>
+                        <textarea id="ab-edit-description" class="form-input" rows="5" maxlength="40000"
+                            style="resize:vertical;"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <button type="button" class="btn btn-secondary" onclick="lookupAudible()">
+                            Look up on Audible
+                        </button>
+                        <button type="button" class="btn btn-secondary" onclick="syncFromAudible()">
+                            Sync from Audible
+                        </button>
+                        <span id="ab-audible-status" class="text-sm"
+                            style="margin-left:8px;color:var(--text-secondary,#5a5a5a);"></span>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" id="ab-delete-btn"
+                        onclick="deleteAudiobook()">Delete</button>
+                    <span style="flex:1;"></span>
+                    <button type="button" class="btn btn-secondary"
+                        onclick="closeModal('ab-edit-modal')">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="loading-overlay" class="loading-overlay hidden">
+        <div style="display: flex; flex-direction: column; align-items: center;">
+            <div class="loading-spinner"></div>
+            <p class="loading-text" id="loading-text">Loading...</p>
+        </div>
+    </div>
+
+    <!-- Shared lib helpers first; audiobook modules next (state first, init last). -->
+    <script src="/static/js/lib/dom.js?v=2" defer></script>
+    <script src="/static/js/lib/api.js?v=2" defer></script>
+    <script src="/static/js/lib/storage.js?v=1" defer></script>
+    <script src="/static/js/lib/notify.js?v=2" defer></script>
+    <script src="/static/js/theme.js?v=2" defer></script>
+    <script src="/static/js/audiobooks/state.js?v=1" defer></script>
+    <script src="/static/js/audiobooks/ui.js?v=1" defer></script>
+    <script src="/static/js/audiobooks/grid.js?v=1" defer></script>
+    <script src="/static/js/audiobooks/player.js?v=1" defer></script>
+    <script src="/static/js/audiobooks/data.js?v=1" defer></script>
+    <script src="/static/js/audiobooks/modals.js?v=1" defer></script>
+    <script src="/static/js/audiobooks/init.js?v=1" defer></script>
+    <script src="/static/js/resize-sidebar.js" defer></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            initSidebarResize('sidebar', 'sidebar-resize-handle', 'librarySidebarWidth', 200, 150, 500);
+        });
+    </script>
+</body>
+
+</html>

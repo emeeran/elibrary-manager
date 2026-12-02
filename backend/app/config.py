@@ -28,6 +28,16 @@ class AppConfig(BaseSettings):
     covers_path: str = "./static_covers"
     book_images_path: str = "./static_book_images"
 
+    # Audiobooks (spec 016)
+    audiobooks_path: str = "./audiobooks"
+    audiobook_covers_path: str = "./static_audiobook_covers"
+    # Audiobooks are far larger than ebooks; this cap is independent of
+    # ``max_upload_size_mb`` so a 2 GB M4B is not rejected by the ebook limit.
+    audiobook_max_upload_size_mb: int = 2048
+    # Audible catalog API (metadata only — no account credentials, no DRM).
+    audible_api_base_url: str = "https://api.audible.com"
+    audible_request_timeout: float = 15.0
+
     # AI Configuration - Google Gemini (Primary)
     google_api_key: str = ""
     google_model: str = "gemini-2.5-flash"
@@ -99,6 +109,8 @@ class AppConfig(BaseSettings):
         "library_path",
         "covers_path",
         "book_images_path",
+        "audiobooks_path",
+        "audiobook_covers_path",
         "nas_mount_path",
         "nas_cache_dir",
     )

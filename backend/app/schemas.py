@@ -693,3 +693,166 @@ class OpdsDownloadRequest(BaseModel):
 
     url: str = Field(..., min_length=1, max_length=1000, description="Acquisition link URL")
     filename: str = Field(..., min_length=1, max_length=300, description="Target filename")
+
+
+# ------------------------------------------------------------------ #
+# Audiobooks (spec 016)
+# ------------------------------------------------------------------ #
+
+AUDIOBOOK_FORMAT_PATTERN = "^(M4B|M4A|MP4|MP3|FLAC|OGG|OPUS|AAC|AAX|AAXC)$"
+ASIN_PATTERN = "^[B0-9][A-Z0-9]{9}$"
+
+
+class AudiobookChapterResponse(BaseModel):
+    """A chapter marker inside an audiobook."""
+
+    id: int
+    chapter_index: int
+    title: str
+    start_seconds: float
+    end_seconds: float | None = None
+
+    model_config = {"from_attributes": True}
+
+
+class AudiobookBase(BaseModel):
+    """Shared editable audiobook metadata."""
+
+    title: str = Field(..., min_length=1, max_length=500)
+    author: str | None = Field(None, max_length=300)
+    narrator: str | None = Field(None, max_length=300)
+    asin: str | None = Field(None, max_length=20, pattern=ASIN_PATTERN)
+    series: str | None = Field(None, max_length=255)
+    series_index: float | None = Field(None, ge=0)
+    publisher: str | None = Field(None, max_length=300)
+    publish_date: str | None = Field(None, max_length=50)
+    description: str | None = Field(None, max_length=40000)
+    language: str | None = Field(None, max_length=30)
+    is_favorite: bool = False
+
+
+class AudiobookCreate(AudiobookBase):
+    """Schema for indexing a new audiobook file."""
+
+    path: str = Field(..., min_length=1, max_length=1000)
+    cover_path: str | None = Field(None, max_length=1000)
+    format: str = Field(default="M4B", pattern=AUDIOBOOK_FORMAT_PATTERN)
+    duration_seconds: float = Field(default=0.0, ge=0)
+    file_size: int = Field(default=0, ge=0)
+    total_chapters: int = Field(default=0, ge=0)
+    drm_protected: bool = False
+
+
+class AudiobookUpdate(BaseModel):
+    """Schema for editing audiobook metadata (all fields optional)."""
+
+    title: str | None = Field(None, min_length=1, max_length=500)
+    author: str | None = Field(None, max_length=300)
+    narrator: str | None = Field(None, max_length=300)
+    asin: str | None = Field(None, max_length=20, pattern=ASIN_PATTERN)
+    series: str | None = Field(None, max_length=255)
+    series_index: float | None = Field(None, ge=0)
+    publisher: str | None = Field(None, max_length=300)
+    publish_date: str | None = Field(None, max_length=50)
+    description: str | None = Field(None, max_length=40000)
+    language: str | None = Field(None, max_length=30)
+    is_favorite: bool | None = None
+
+
+class AudiobookResponse(AudiobookBase):
+    """Audiobook summary returned by list/detail endpoints."""
+
+    id: int
+    cover_path: str | None = None
+    format: str
+    duration_seconds: float
+    file_size: int
+    total_chapters: int
+    progress: float
+    last_position_seconds: float
+    drm_protected: bool
+    is_deleted: bool
+    added_date: datetime
+    last_played_date: datetime | None = None
+    updated_at: datetime | None = None
+
+    model_config = {"from_attributes": True}
+
+
+class AudiobookDetailResponse(AudiobookResponse):
+    """Audiobook plus its chapter markers."""
+
+    chapters: list[AudiobookChapterResponse] = Field(default_factory=list)
+
+
+class AudiobookListResponse(BaseModel):
+    """Paginated audiobook listing."""
+
+    audiobooks: list[AudiobookResponse]
+    total: int
+    page: int
+    page_size: int
+
+
+class AudiobookProgressUpdate(BaseModel):
+    """Playback position/seek update."""
+
+    position_seconds: float = Field(..., ge=0)
+    duration_seconds: float | None = Field(None, ge=0)
+    progress: float | None = Field(None, ge=0, le=100)
+
+
+class AudiobookScanResponse(BaseModel):
+    """Result of scanning the configured audiobook directory."""
+
+    path: str
+    scanned: int
+    imported: int
+    skipped: int
+    errors: int
+
+
+class AudiobookUploadResponse(BaseModel):
+    """Result of an audiobook upload + index."""
+
+    audiobook: AudiobookResponse
+    message: str
+
+
+class AudibleLookupRequest(BaseModel):
+    """Look up Audible catalog metadata by ASIN."""
+
+    asin: str = Field(..., min_length=10, max_length=10, pattern=ASIN_PATTERN)
+
+
+class AudibleMetadataResponse(BaseModel):
+    """Normalized Audible catalog metadata (no account access)."""
+
+    asin: str
+    title: str
+    subtitle: str | None = None
+    authors: list[str] = Field(default_factory=list)
+    narrators: list[str] = Field(default_factory=list)
+    publisher: str | None = None
+    publish_date: str | None = None
+    description: str | None = None
+    language: str | None = None
+    duration_seconds: float = 0.0
+    cover_url: str | None = None
+    series: str | None = None
+    series_index: float | None = None
+
+
+class AudibleSyncResponse(BaseModel):
+    """Result of syncing one audiobook from Audible."""
+
+    audiobook: AudiobookResponse
+    metadata: AudibleMetadataResponse
+
+
+class AudibleSyncAllResponse(BaseModel):
+    """Result of syncing every audiobook that has an ASIN."""
+
+    synced: int
+    failed: int
+    errors: list[str] = Field(default_factory=list)

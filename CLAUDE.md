@@ -43,7 +43,7 @@ eLibrary-Manager/
 │   └── static/               # CSS, JS, images
 ├── specs/                    # Spec-Driven Development specifications
 │   ├── INDEX.md              # Spec registry
-│   └── 001-*.md ... 015-*.md # Feature specs (incl. NAS, Calibre, full-text search, OPDS)
+│   └── 001-*.md ... 016-*.md # Feature specs (incl. NAS, Calibre, full-text search, OPDS, audiobooks)
 ├── alembic/                  # Database migrations
 ├── tests/                    # Pytest suite (run: `uv run python -m pytest`)
 ├── library/                  # Local ebook storage
@@ -120,7 +120,7 @@ All features are governed by formal specifications in `specs/`. The specs are th
 ### Spec Registry
 
 The authoritative registry (IDs, status, versions, dependency graph) is
-`specs/INDEX.md` — currently 15 active specs (001–015). Do not duplicate the
+`specs/INDEX.md` — currently 16 active specs (001–016). Do not duplicate the
 table here; update `specs/INDEX.md` instead.
 
 ## Key Design Requirements

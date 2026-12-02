@@ -72,6 +72,22 @@ class RateLimitError(DawnstarError):
     error_code = "RATE_LIMIT_EXCEEDED"
 
 
+class UploadTooLargeError(DawnstarError):
+    """Raised when an upload exceeds its configured byte cap."""
+
+    error_code = "UPLOAD_TOO_LARGE"
+
+
+class AudibleServiceError(DawnstarError):
+    """Raised when an Audible catalog lookup fails upstream (spec 016).
+
+    Mapped to HTTP 502: the failure is on Audible's side (network error,
+    unknown ASIN, malformed response), not in eLM's request handling.
+    """
+
+    error_code = "AUDIBLE_SERVICE_ERROR"
+
+
 class OpdsCatalogError(DawnstarError):
     """Raised when an OPDS catalog fetch or parse fails upstream (spec 015).
 

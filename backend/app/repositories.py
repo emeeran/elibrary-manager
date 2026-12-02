@@ -13,6 +13,8 @@ from sqlalchemy.orm import noload
 
 from app.exceptions import ResourceNotFoundError, ValidationError
 from app.models import (
+    Audiobook,
+    AudiobookChapter,
     Book,
     BookCategory,
     BookContent,
@@ -21,7 +23,7 @@ from app.models import (
     ChapterSummary,
     Setting,
 )
-from app.schemas import BookCreate, BookUpdate, ProgressUpdate
+from app.schemas import AudiobookCreate, AudiobookUpdate, BookCreate, BookUpdate, ProgressUpdate
 
 _COUNT_CACHE_TTL = 10.0  # seconds
 
@@ -1071,3 +1073,157 @@ class SettingsRepository:
         from sqlalchemy import delete as sa_delete
 
         await self.session.execute(sa_delete(Setting).where(Setting.key == key))
+
+
+class AudiobookRepository:
+    """Repository for audiobooks and their chapter markers (spec 016)."""
+
+    SORTS = {
+        "added_date": Audiobook.added_date,
+        "title": Audiobook.title,
+        "author": Audiobook.author,
+        "progress": Audiobook.progress,
+        "last_played": Audiobook.last_played_date,
+        "duration": Audiobook.duration_seconds,
+    }
+
+    def __init__(self, session: AsyncSession) -> None:
+        self.session = session
+
+    async def get_by_id(self, audiobook_id: int) -> Audiobook | None:
+        """Return an audiobook by primary key."""
+        result = await self.session.execute(select(Audiobook).where(Audiobook.id == audiobook_id))
+        return result.scalar_one_or_none()
+
+    async def get_by_id_or_404(self, audiobook_id: int) -> Audiobook:
+        """Return an audiobook or raise ``ResourceNotFoundError``."""
+        audiobook = await self.get_by_id(audiobook_id)
+        if audiobook is None:
+            raise ResourceNotFoundError(
+                f"Audiobook with ID {audiobook_id} not found", {"audiobook_id": audiobook_id}
+            )
+        return audiobook
+
+    async def get_by_path(self, path: str) -> Audiobook | None:
+        """Return an audiobook by absolute file path."""
+        result = await self.session.execute(select(Audiobook).where(Audiobook.path == path))
+        return result.scalar_one_or_none()
+
+    async def create(self, data: AudiobookCreate) -> Audiobook:
+        """Insert a new audiobook row."""
+        existing = await self.get_by_path(data.path)
+        if existing is not None:
+            raise ValidationError("Audiobook already exists", {"path": data.path})
+        audiobook = Audiobook(**data.model_dump())
+        self.session.add(audiobook)
+        await self.session.flush()
+        await self.session.refresh(audiobook)
+        return audiobook
+
+    async def update(self, audiobook_id: int, data: AudiobookUpdate) -> Audiobook:
+        """Apply a partial metadata update."""
+        audiobook = await self.get_by_id_or_404(audiobook_id)
+        for field, value in data.model_dump(exclude_unset=True).items():
+            setattr(audiobook, field, value)
+        await self.session.flush()
+        await self.session.refresh(audiobook)
+        return audiobook
+
+    async def replace_chapters(
+        self,
+        audiobook_id: int,
+        chapters: list[tuple[int, str, float, float | None]],
+    ) -> None:
+        """Replace all chapter markers for an audiobook."""
+        from sqlalchemy import delete as sa_delete
+
+        await self.session.execute(
+            sa_delete(AudiobookChapter).where(AudiobookChapter.audiobook_id == audiobook_id)
+        )
+        for index, title, start_seconds, end_seconds in chapters:
+            self.session.add(
+                AudiobookChapter(
+                    audiobook_id=audiobook_id,
+                    chapter_index=index,
+                    title=title,
+                    start_seconds=start_seconds,
+                    end_seconds=end_seconds,
+                )
+            )
+        audiobook = await self.get_by_id_or_404(audiobook_id)
+        audiobook.total_chapters = len(chapters)
+        await self.session.flush()
+
+    async def get_chapters(self, audiobook_id: int) -> list[AudiobookChapter]:
+        """Return chapter markers ordered by index."""
+        result = await self.session.execute(
+            select(AudiobookChapter)
+            .where(AudiobookChapter.audiobook_id == audiobook_id)
+            .order_by(AudiobookChapter.chapter_index)
+        )
+        return list(result.scalars().all())
+
+    async def list_with_count(
+        self,
+        skip: int = 0,
+        limit: int = 100,
+        search: str | None = None,
+        include_deleted: bool = False,
+        favorites_only: bool = False,
+        sort_by: str = "added_date",
+        sort_dir: str = "desc",
+    ) -> tuple[list[Audiobook], int]:
+        """List audiobooks with a separate COUNT (matching BookRepository)."""
+        filters = []
+        if not include_deleted:
+            filters.append(Audiobook.is_deleted.is_(False))
+        if favorites_only:
+            filters.append(Audiobook.is_favorite.is_(True))
+        if search:
+            pattern = f"%{search.strip()}%"
+            filters.append(
+                or_(
+                    Audiobook.title.ilike(pattern),
+                    func.coalesce(Audiobook.author, "").ilike(pattern),
+                    func.coalesce(Audiobook.narrator, "").ilike(pattern),
+                    func.coalesce(Audiobook.series, "").ilike(pattern),
+                )
+            )
+
+        count_stmt = select(func.count()).select_from(Audiobook)
+        if filters:
+            count_stmt = count_stmt.where(*filters)
+        total = int((await self.session.execute(count_stmt)).scalar_one())
+
+        order_column = self.SORTS.get(sort_by, Audiobook.added_date)
+        order = desc(order_column) if sort_dir == "desc" else asc(order_column)
+        stmt = select(Audiobook)
+        if filters:
+            stmt = stmt.where(*filters)
+        stmt = stmt.order_by(order, Audiobook.id).offset(skip).limit(limit)
+        result = await self.session.execute(stmt)
+        return list(result.scalars().all()), total
+
+    async def list_with_asin(self) -> list[Audiobook]:
+        """Return non-deleted audiobooks that carry an ASIN."""
+        result = await self.session.execute(
+            select(Audiobook).where(
+                Audiobook.is_deleted.is_(False),
+                Audiobook.asin.is_not(None),
+            )
+        )
+        return list(result.scalars().all())
+
+    async def soft_delete(self, audiobook_id: int) -> None:
+        """Mark an audiobook deleted without removing its row."""
+        audiobook = await self.get_by_id_or_404(audiobook_id)
+        audiobook.is_deleted = True
+        await self.session.flush()
+
+    async def restore(self, audiobook_id: int) -> Audiobook:
+        """Clear the soft-delete flag."""
+        audiobook = await self.get_by_id_or_404(audiobook_id)
+        audiobook.is_deleted = False
+        await self.session.flush()
+        await self.session.refresh(audiobook)
+        return audiobook

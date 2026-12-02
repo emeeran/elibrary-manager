@@ -22,6 +22,10 @@ RATE_LIMITS: dict[str, tuple[int, int]] = {
     "/api/library/import": (10, 60),
     "/api/library/upload": (10, 60),
     "/api/library/auto-categorize": (2, 300),
+    "/api/audiobooks/scan": (2, 60),
+    "/api/audiobooks/upload": (10, 60),
+    "/api/audiobooks/audible/lookup": (20, 60),
+    "/api/audiobooks/audible/sync-all": (2, 300),
     "/api/settings/test-ai": (5, 60),
     "/api/maintenance/backup": (3, 60),
     "/api/maintenance/restore": (3, 300),
@@ -56,6 +60,7 @@ CACHE_RULES: dict[str, str] = {
     "/static/": "no-cache",
     "/covers/": "public, max-age=31536000",
     "/book-images/": "public, max-age=31536000",
+    "/audiobook-covers/": "public, max-age=31536000",
 }
 
 

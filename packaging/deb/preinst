@@ -12,6 +12,8 @@ fi
 mkdir -p /var/lib/elibrary-manager/dawnstar_data
 mkdir -p /var/lib/elibrary-manager/static_covers
 mkdir -p /var/lib/elibrary-manager/static_book_images
+mkdir -p /var/lib/elibrary-manager/audiobooks
+mkdir -p /var/lib/elibrary-manager/static_audiobook_covers
 mkdir -p /var/lib/elibrary-manager/library
 mkdir -p /var/log/elibrary-manager
 mkdir -p /etc/elibrary-manager

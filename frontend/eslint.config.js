@@ -53,7 +53,7 @@ export default [
     // The shared state lives as top-level `let` bindings that sibling files
     // reassign, which per-file linting cannot see — so prefer-const produces
     // false positives on those bindings.
-    files: ["static/js/library/**/*.js", "static/js/tts/**/*.js"],
+    files: ["static/js/library/**/*.js", "static/js/tts/**/*.js", "static/js/audiobooks/**/*.js"],
     rules: {
       "prefer-const": "off",
     },
@@ -70,6 +70,7 @@ export default [
       "static/js/reader/**/*.js",
       "static/js/library/**/*.js",
       "static/js/tts/**/*.js",
+      "static/js/audiobooks/**/*.js",
       "static/js/opds.js",
     ],
     rules: {

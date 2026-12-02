@@ -94,6 +94,19 @@
                         <span class="nav-item-count" id="count-to-read">0</span>
                     </div>
 
+                    <!-- Audiobooks (spec 016) -->
+                    <div class="nav-item" onclick="window.location.href='/audiobooks'" role="button" tabindex="0"
+                        aria-label="Open the audiobook library">
+                        <div class="nav-item-icon">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"
+                                aria-hidden="true">
+                                <path
+                                    d="M12 3a9 9 0 0 0-9 9v5a3 3 0 0 0 3 3h1v-8H5v-1a7 7 0 1 1 14 0v1h-2v8h1a3 3 0 0 0 3-3v-5a9 9 0 0 0-9-9zm-4 9h1v7H8v-7zm7 0h1v7h-1v-7z" />
+                            </svg>
+                        </div>
+                        <span class="nav-item-text">Audiobooks</span>
+                    </div>
+
                     <!-- Net Library (OPDS catalogs — spec 015) -->
                     <div class="nav-item" onclick="openNetLibrary()" role="button" tabindex="0"
                         aria-label="Browse OPDS network catalogs">
@@ -290,7 +303,7 @@
             </nav>
             <div class="sidebar-footer">
                 <span class="sidebar-footer-text">eLibrary Manager</span>
-                <span class="sidebar-footer-version">v1.0.0</span>
+                <span class="sidebar-footer-version">v1.1.0</span>
             </div>
         </aside>
 

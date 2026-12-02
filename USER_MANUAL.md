@@ -53,7 +53,9 @@ Open http://localhost:8000 and sign in with `ADMIN_USERNAME` / `ADMIN_PASSWORD`.
 
 ### Supported formats
 
-EPUB, PDF, MOBI, CBZ, FB2, and Markdown (`.md`).
+EPUB, PDF, MOBI, CBZ, FB2, and Markdown (`.md`). Audiobooks are a separate
+library: M4B, M4A, MP4, MP3, FLAC, OGG, OPUS, and AAC (AAX/AAXC are indexed for
+metadata only — see §5).
 
 ---
 
@@ -78,6 +80,8 @@ EPUB, PDF, MOBI, CBZ, FB2, and Markdown (`.md`).
 2. **Upload via the web UI.** Uploads are size-limited by `MAX_UPLOAD_SIZE_MB` (default 100 MB).
 3. **Import a Calibre library.** From the app, start a Calibre import — it runs in the background and reports progress via live events; a sync monitor keeps the import up to date afterwards (see specs 011/013).
 4. **Download from an OPDS catalog** (see §7).
+5. **Add audiobooks** by dropping audio files into `AUDIOBOOKS_PATH` or using
+   the Audiobooks page (see §5).
 
 ---
 
@@ -114,7 +118,49 @@ Two engines are available: **EdgeTTS** (neural voices) and **gTTS**. Select engi
 
 ---
 
-## 5. Organizing the library
+## 5. Listening to audiobooks
+
+Audiobooks live in their own section: click **Audiobooks** in the library
+sidebar (or open `/audiobooks`).
+
+**Adding audiobooks**
+
+1. **Folder scan** — copy files into `AUDIOBOOKS_PATH` (default `./audiobooks`)
+   and press the scan button. Subfolders are included.
+2. **Upload** — press the upload button on the Audiobooks page. Uploads are
+   capped by `AUDIOBOOK_MAX_UPLOAD_SIZE_MB` (default 2048 MB) and the file
+   contents are checked against the extension.
+
+Supported containers: M4B, M4A, MP4, MP3, FLAC, OGG, OPUS, and AAC. Embedded
+chapter markers (M4B `chpl`, MP3 `CHAP`) become the chapter list; files without
+markers appear as one full-length chapter. Covers are extracted into
+`AUDIOBOOK_COVERS_PATH`.
+
+**Playback**
+
+Click a card to open the player dock. It supports play/pause, seeking, ±30-second
+skips, previous/next chapter, a chapter list, 0.75×–2× speed, and volume. Your
+position and percentage are saved automatically (debounced, on tab hide, and on
+navigation), and OS media keys work through the Media Session API. Space toggles
+play/pause; ←/→ skip 15 seconds when focus is not in a form field.
+
+**Audible metadata**
+
+If a file has an Audible **ASIN** (in its tags or filename), open its details
+and use **Look up on Audible** / **Sync from Audible**, or press the header sync
+button to update every audiobook that has an ASIN. This uses Audible's public
+catalog endpoint for **metadata only** — no Audible/Amazon login is required and
+no credentials are stored. Set `AUDIBLE_API_BASE_URL` for a non-US marketplace.
+
+**DRM**
+
+AAX/AAXC files are encrypted. eLibrary Manager indexes their metadata and marks
+them **DRM**, but it does **not** remove DRM, so they cannot be played here.
+Import a DRM-free M4B/M4A copy instead.
+
+---
+
+## 6. Organizing the library
 
 - **Grid and table views**, sorting, and filtering by title, author, format, favorites, recency, series, reading status, and category.
 - **Categories:** Managed via the categories API/page; books can also be auto-categorized (hybrid rule-based + AI).
@@ -125,13 +171,13 @@ Two engines are available: **EdgeTTS** (neural voices) and **gTTS**. Select engi
 
 ---
 
-## 6. OPDS network catalogs
+## 7. OPDS network catalogs
 
 Register an OPDS catalog (URL + optional credentials) and browse it from the app. Credentials are stored server-side and never exposed to the browser. Download entries directly into your library.
 
 ---
 
-## 7. NAS storage
+## 8. NAS storage
 
 To keep the collection on a network share, **mount the share yourself** (SMB/NFS), then point the app at it:
 
@@ -145,7 +191,7 @@ The app validates the mount, probes its health (5s timeout by default), and cach
 
 ---
 
-## 8. Configuration reference
+## 9. Configuration reference
 
 All settings are environment variables (or `.env` entries). See the table in [README.md](README.md#configuration) for the complete, current list. Security-critical notes:
 
@@ -155,7 +201,7 @@ All settings are environment variables (or `.env` entries). See the table in [RE
 
 ---
 
-## 9. Troubleshooting / FAQ
+## 10. Troubleshooting / FAQ
 
 **The page asks for a login I never set.**
 Authentication is always on. Set `ADMIN_USERNAME` / `ADMIN_PASSWORD` in `.env` and restart.
@@ -165,6 +211,12 @@ Check that `GEMINI_API_KEY` (or `GOOGLE_API_KEY`) is set, or configure a local O
 
 **A book is missing from the library.**
 Make sure the file is inside `LIBRARY_PATH` and in a supported format (EPUB/PDF/MOBI/CBZ/FB2/MD), then rescan. Check that the NAS mount is healthy if `NAS_ENABLED=true`.
+
+**An audiobook is missing or won't play.**
+Confirm the file is inside `AUDIOBOOKS_PATH` and in a supported container, then
+press scan on the Audiobooks page. AAX/AAXC files are DRM-protected and cannot be
+played; the DRM badge on their cards is expected. If the file moved, re-scan the
+folder.
 
 **`docker-compose logs -f dawnstar` fails.**
 The compose service is named `elibrary` — use `docker-compose logs -f elibrary`.
@@ -180,13 +232,15 @@ Run the migrations: `uv run alembic upgrade head`.
 
 ---
 
-## 10. Where things live
+## 11. Where things live
 
 | Path | Purpose |
 |------|---------|
 | `library/` | Your ebooks (`LIBRARY_PATH`) |
+| `audiobooks/` | Your audiobooks (`AUDIOBOOKS_PATH`) |
 | `dawnstar_data/` | SQLite database + WAL |
 | `static_covers/` | Extracted cover images |
 | `static_book_images/` | Extracted book images |
+| `static_audiobook_covers/` | Extracted audiobook covers (`AUDIOBOOK_COVERS_PATH`) |
 | `specs/` | Formal feature specifications (source of truth for behavior) |
 | `docs/` | API reference, architecture, deployment docs |

@@ -25,6 +25,7 @@ The API follows RESTful conventions. All request/response bodies are JSON. Page 
 - [Maintenance](#maintenance)
 - [Calibre Integration](#calibre-integration)
 - [OPDS Catalogs](#opds-catalogs)
+- [Audiobooks](#audiobooks)
 - [Health](#health)
 
 ---
@@ -50,6 +51,10 @@ Render the login page.
 ### `GET /maintenance`
 
 Render the maintenance page.
+
+### `GET /audiobooks`
+
+Render the dedicated audiobook library and player page (spec 016).
 
 ### `GET /open?book_id={id}`
 
@@ -671,6 +676,35 @@ Spec 015. Registered network catalogs; credentials are stored server-side.
 | `PUT /api/opds/catalogs/{catalog_id}` / `DELETE /api/opds/catalogs/{catalog_id}` | Update/remove a catalog |
 | `GET /api/opds/catalogs/{catalog_id}/browse` | Proxied browse of the remote catalog |
 | `POST /api/opds/catalogs/{catalog_id}/download` | Download an entry into the library |
+
+---
+
+## Audiobooks
+
+Spec 016. A dedicated audiobook library with Range streaming, in-file chapter
+markers, playback progress, and Audible **metadata** sync by ASIN. No Audible
+account credentials are used and no DRM is removed: AAX/AAXC files are indexed
+and flagged `drm_protected`, but cannot be played in the browser.
+
+| Method & Path | Purpose |
+|---|---|
+| `GET /api/audiobooks` | Paginated list (`page`, `page_size`, `search`, `favorites_only`, `include_deleted`, `sort_by`, `sort_dir`) |
+| `POST /api/audiobooks/scan` | Recursively index `AUDIOBOOKS_PATH` |
+| `POST /api/audiobooks/upload` | Upload an audio file (multipart `file`) |
+| `GET /api/audiobooks/{audiobook_id}` | Audiobook detail with chapter markers |
+| `PUT /api/audiobooks/{audiobook_id}` | Update metadata |
+| `DELETE /api/audiobooks/{audiobook_id}` | Soft-delete (file untouched) |
+| `POST /api/audiobooks/{audiobook_id}/restore` | Restore a soft-deleted row |
+| `GET /api/audiobooks/{audiobook_id}/chapters` | Chapter markers |
+| `POST /api/audiobooks/{audiobook_id}/progress` | Persist `{position_seconds, duration_seconds?, progress?}` |
+| `GET /api/audiobooks/{audiobook_id}/stream` | Stream audio with HTTP `Range` (`206 Partial Content`) |
+| `POST /api/audiobooks/{audiobook_id}/audible-sync` | Sync metadata from Audible by the stored ASIN |
+| `POST /api/audiobooks/audible/lookup` | Preview Audible metadata for `{asin}` |
+| `POST /api/audiobooks/audible/sync-all` | Sync every audiobook that has an ASIN |
+
+Uploads are capped by `AUDIOBOOK_MAX_UPLOAD_SIZE_MB` (default 2048) and return
+`413` when exceeded; file contents are checked against the extension before
+indexing. Audible failures return `502` and a missing ASIN returns `400`.
 
 ---
 

@@ -5,6 +5,7 @@ A lightweight, self-hosted ebook management and reading application with AI-powe
 ## Features
 
 - **Multi-Format Library** — Index and read EPUB, PDF, MOBI, CBZ, FB2, and Markdown files
+- **Audiobooks** — Dedicated audiobook library with M4B/M4A/MP3/FLAC/OGG playback, embedded chapter markers, Range streaming, and Audible metadata sync by ASIN (metadata only — no DRM removal)
 - **Icecream UI Clone** — Dark-themed sidebar, rounded book cards, progress bars, grid/table views
 - **Reader Themes** — Day (`#ffffff`), Sepia (`#f4ecd8`), and Night (`#1e1e1e`) with pixel-perfect hex codes
 - **AI Chapter Summaries** — Multi-provider fallback chain: Google Gemini → Ollama Cloud → Ollama Local
@@ -84,6 +85,11 @@ All configuration is managed through environment variables (or `.env`). Copy `.e
 | `LIBRARY_PATH` | `./library` | Path to ebook collection |
 | `COVERS_PATH` | `./static_covers` | Extracted cover images |
 | `BOOK_IMAGES_PATH` | `./static_book_images` | Extracted book images |
+| `AUDIOBOOKS_PATH` | `./audiobooks` | Audiobook storage directory |
+| `AUDIOBOOK_COVERS_PATH` | `./static_audiobook_covers` | Extracted audiobook covers |
+| `AUDIOBOOK_MAX_UPLOAD_SIZE_MB` | `2048` | Max audiobook upload size (MB) |
+| `AUDIBLE_API_BASE_URL` | `https://api.audible.com` | Audible catalog endpoint (metadata only) |
+| `AUDIBLE_REQUEST_TIMEOUT` | `15.0` | Audible lookup timeout (seconds) |
 | `SECRET_KEY` | `""` | Signs session cookies and encrypts settings secrets. **Required when `APP_ENV=production`** |
 | `ADMIN_USERNAME` | `admin` | Login username |
 | `ADMIN_PASSWORD` | `""` | Login password (plaintext, auto-hashed at startup) |
@@ -153,10 +159,12 @@ eLibrary-Manager/
 │       │   ├── hidden.py         #   Hidden-books API
 │       │   ├── auth.py           #   Login/logout API
 │       │   ├── calibre.py        #   Calibre import / sync / deep links
-│       │   └── opds.py           #   OPDS network catalogs API
+│       │   ├── opds.py           #   OPDS network catalogs API
+│       │   └── audiobooks.py     #   Audiobook library + Range streaming + Audible sync
 │       ├── services/             # Service layer (library, reader, categorization,
 │       │                         #   maintenance, calibre importer/sync, OPDS,
-│       │                         #   annotation embedder, content search, backup, …)
+│       │                         #   audiobooks, Audible metadata, annotation
+│       │                         #   embedder, content search, backup, …)
 │       ├── parsers/              # Format parsers
 │       │   ├── epub_parser.py    #   EPUB (ebooklib)
 │       │   ├── pdf_parser.py     #   PDF (PyMuPDF)
@@ -164,6 +172,7 @@ eLibrary-Manager/
 │       │   ├── cbz_parser.py     #   CBZ comic archives
 │       │   ├── fb2_parser.py     #   FB2 fiction books
 │       │   ├── md_parser.py      #   Markdown
+│       │   ├── audio_parser.py   #   Audiobook tags, chapters, covers (mutagen)
 │       │   └── image_service.py  #   Cover/image extraction
 │       ├── ai_providers/
 │       │   ├── base.py           # Abstract provider interface
@@ -179,6 +188,7 @@ eLibrary-Manager/
 │   │   ├── reader.html           # Book reader with themes
 │   │   ├── settings.html         # Settings management page
 │   │   ├── maintenance.html      # Maintenance page
+│   │   ├── audiobooks.html       # Audiobook library + player dock
 │   │   └── login.html            # Authentication page
 │   └── static/
 │       ├── css/                  # main.css, reader.css
@@ -189,17 +199,21 @@ eLibrary-Manager/
 │           ├── tts.js            # Text-to-speech controls
 │           ├── theme.js          # Theme switching
 │           ├── lib/              # Shared helpers (api, dom, notify, storage)
+│           ├── audiobooks/       # Audiobook page modules:
+│           │                     #   state, ui, grid, player, data, modals, init
 │           └── reader/           # Reader split by concern:
 │                                 #   state, chapters, panels, settings, search,
 │                                 #   annotations, summary, tts-bridge, autoscroll,
 │                                 #   ui, init, globals
 ├── specs/                        # Feature specifications (SDD) — see specs/INDEX.md
 ├── alembic/                      # Database migrations
-├── tests/                        # Pytest suite (35 files)
+├── tests/                        # Pytest suite (38 files)
 ├── library/                      # Ebook storage directory
+├── audiobooks/                   # Audiobook storage directory
 ├── dawnstar_data/                # SQLite database + WAL
 ├── static_covers/                # Extracted cover images
 ├── static_book_images/           # Extracted book images
+├── static_audiobook_covers/      # Extracted audiobook covers
 ├── packaging/deb/                # .deb packaging + systemd unit
 ├── docs/                         # Documentation
 ├── Dockerfile                    # Multi-stage Docker build
@@ -287,6 +301,7 @@ All features are governed by formal specifications in `specs/`. See [specs/INDEX
 | 013 | Calibre-Web → eLM Reader Deep Link | Active |
 | 014 | Default File Viewer Integration | Active |
 | 015 | OPDS Network Catalogs | Active |
+| 016 | Audiobooks | Active |
 
 ## Performance Targets
 

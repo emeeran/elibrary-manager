@@ -54,12 +54,15 @@ COPY alembic/ ./alembic/
 # the previous printf form escaped "$@" as "$$@", which the entrypoint
 # shell expanded to "<pid>@" so every container died at startup.
 RUN mkdir -p /app/library /app/dawnstar_data /app/static_covers /app/static_book_images \
-    && chown dawnstar:dawnstar /app/library /app/dawnstar_data /app/static_covers /app/static_book_images
+    /app/audiobooks /app/static_audiobook_covers \
+    && chown dawnstar:dawnstar /app/library /app/dawnstar_data /app/static_covers \
+    /app/static_book_images /app/audiobooks /app/static_audiobook_covers
 
 COPY <<'EOF' /app/entrypoint.sh
 #!/bin/sh
 # Ensure writable directories exist with correct ownership
-for dir in /app/dawnstar_data /app/static_covers /app/static_book_images; do
+for dir in /app/dawnstar_data /app/static_covers /app/static_book_images \
+    /app/audiobooks /app/static_audiobook_covers; do
     mkdir -p "$dir" 2>/dev/null
 done
 exec "$@"

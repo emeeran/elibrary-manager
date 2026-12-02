@@ -10,10 +10,11 @@ set -euo pipefail
 PKG_NAME="elibrary-manager"
 PKG_ARCH="amd64"
 PKG_MAINTAINER="eLibrary Manager <noreply@elibrary-manager.local>"
-PKG_DESCRIPTION="Lightweight ebook collection manager with AI-powered chapter summarization.
- Reads EPUB, PDF, MOBI, FB2, CBZ, and Markdown files. Provides a web-based
- reader with bookmarking, note-taking, text-to-speech, OPDS catalogs,
- and highlighting support."
+PKG_DESCRIPTION="Lightweight ebook and audiobook collection manager with AI-powered
+ chapter summarization. Reads EPUB, PDF, MOBI, FB2, CBZ, and Markdown files and
+ plays M4B, M4A, MP3, FLAC, OGG, OPUS, and AAC audiobooks. Provides a web-based
+ reader/player with bookmarking, note-taking, text-to-speech, OPDS catalogs,
+ chapter markers, playback progress, and Audible metadata sync."
 # Target system Python: the venv symlinks, pyvenv.cfg home and the apt
 # Depends all reference this interpreter. Debian trixie ships 3.13; set
 # ELIBRARY_TARGET_PY=3.12 to build for a bookworm-era target instead.
@@ -60,6 +61,8 @@ mkdir -p "$INSTALL_ROOT/.venv"
 mkdir -p "$PKG_DIR/var/lib/elibrary-manager/dawnstar_data"
 mkdir -p "$PKG_DIR/var/lib/elibrary-manager/static_covers"
 mkdir -p "$PKG_DIR/var/lib/elibrary-manager/static_book_images"
+mkdir -p "$PKG_DIR/var/lib/elibrary-manager/audiobooks"
+mkdir -p "$PKG_DIR/var/lib/elibrary-manager/static_audiobook_covers"
 mkdir -p "$PKG_DIR/var/lib/elibrary-manager/library"
 mkdir -p "$PKG_DIR/var/log/elibrary-manager"
 mkdir -p "$PKG_DIR/etc/elibrary-manager"
@@ -133,7 +136,8 @@ else
         "bcrypt>=4.0.0" \
         "nh3>=0.3.5" \
         "alembic>=1.18.4" \
-        "cachetools>=5.3.0"
+        "cachetools>=5.3.0" \
+        "mutagen>=1.47.0"
 fi
 rm -f "$REQUIREMENTS_FILE"
 

@@ -1,8 +1,8 @@
 # SPEC-007: Settings
 
 - **Status:** Active
-- **Version:** 1.1.0
-- **Last Updated:** 2026-11-01
+- **Version:** 1.1.1
+- **Last Updated:** 2026-12-02
 - **Depends On:** SPEC-003 (AI Summarization)
 
 ## Purpose
@@ -320,8 +320,8 @@ The following validation rules apply per field:
 **Then** the page displays application info:
   - Name: "eLibrary Manager"
   - Badge: "PRO"
-  - Version: "1.0.0"
-  - Build: "2025.02.08"
+  - Version: "1.1.0"
+  - Build: "2026.12.02"
   - A description paragraph
   - A feature list (EPUB/PDF/MOBI support, AI summaries, TTS, themes, progress, search)
   - Links: Documentation, GitHub Repository, Report Issue, License

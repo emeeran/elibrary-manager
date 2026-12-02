@@ -10,7 +10,7 @@
 | 004 | [Bookmarks](004-bookmarks.md) | Active | 1.2.0 | 2026-12-02 | `app/models.py` (Bookmark), `app/routes/reader.py` |
 | 005 | [Notes & Annotations](005-notes-annotations.md) | Active | 1.1.0 | 2026-04-15 | `app/models.py` (Note, Annotation), `app/routes/reader.py` |
 | 006 | [Text-to-Speech](006-text-to-speech.md) | Active | 1.3.0 | 2026-12-02 | `app/routes/ai_tts.py`, `app/static/js/tts.js` |
-| 007 | [Settings](007-settings.md) | Active | 1.1.0 | 2026-11-01 | `app/routes/settings.py` |
+| 007 | [Settings](007-settings.md) | Active | 1.1.1 | 2026-12-02 | `app/routes/settings.py` |
 | 008 | [File Parsers](008-file-parsers.md) | Active | 1.2.1 | 2026-12-02 | `app/parsers/`, `app/scanner.py` |
 | 009 | [NAS Integration](009-nas-integration.md) | Active | 1.1.0 | 2026-12-02 | `app/storage/`, `app/nas_health.py`, `app/nas_cache.py` |
 | 010 | [Hidden Books](010-hidden-books.md) | Active | 1.0.0 | 2026-06-29 | `app/routes/hidden.py`, `app/models.py` (Book.hidden_password) |
@@ -19,6 +19,7 @@
 | 013 | [Calibre-Web → eLM Reader Deep Link](013-calibre-reader-deeplink.md) | Active | 1.0.0 | 2026-06-30 | `app/routes/calibre.py` (`GET /calibre/launch`) |
 | 014 | [Default File Viewer Integration](014-default-file-viewer.md) | Active | 1.0.0 | 2026-09-20 | `app/main.py` (`GET /open`), `app/routes/settings.py`, `packaging/deb/elibrary-open` |
 | 015 | [OPDS Network Catalogs](015-opds-catalogs.md) | Active | 1.1.0 | 2026-11-01 | `app/routes/opds.py`, `app/services/opds_service.py`, `app/models.py` (OpdsCatalog), `static/js/opds.js` |
+| 016 | [Audiobooks](016-audiobooks.md) | Active | 1.0.0 | 2026-12-02 | `app/routes/audiobooks.py`, `app/services/audiobook_service.py`, `app/services/audible_service.py`, `app/parsers/audio_parser.py`, `app/models.py` (Audiobook) |
 
 ## Dependency Graph
 
@@ -36,6 +37,7 @@
 
 014-default-file-viewer ◄── 001, 002, 007, 013
 001-library-management ──► 015-opds-catalogs
+001-library-management ──► 016-audiobooks
 
 007-settings (standalone; declares a dependency on 003 for AI provider settings — affects all above via configuration)
 ```

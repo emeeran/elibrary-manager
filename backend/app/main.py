@@ -19,11 +19,13 @@ from app.auth import SESSION_COOKIE_NAME, validate_session
 from app.config import get_config
 from app.database import db_manager, get_db
 from app.exceptions import (
+    AudibleServiceError,
     DawnstarError,
     EbookParsingError,
     OpdsCatalogError,
     RateLimitError,
     ResourceNotFoundError,
+    UploadTooLargeError,
 )
 from app.logging_config import get_logger, setup_logging
 from app.middleware import ProductionMiddleware
@@ -31,6 +33,7 @@ from app.middleware import ProductionMiddleware
 # Import route modules
 from app.routes import (
     ai_tts,
+    audiobooks,
     auth,
     calibre,
     categories,
@@ -73,6 +76,7 @@ class AuthMiddleware(BaseHTTPMiddleware):
         "/static/",
         "/covers/",
         "/book-images/",
+        "/audiobook-covers/",
         "/api/auth/",
     )
 
@@ -253,7 +257,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
 app = FastAPI(
     title="eLibrary Manager",
     description="Lightweight ebook manager with AI summarization",
-    version="1.0.0",
+    version="1.1.0",
     lifespan=lifespan,
 )
 
@@ -269,13 +273,23 @@ app.add_middleware(ProductionMiddleware)  # Logging + caching + rate limiting (o
 # them on import so fresh checkouts — CI runners, new clones — don't crash
 # before the app can boot. The database directory is created by
 # DatabaseManager.init_db().
-for _data_dir in (config.covers_path, config.book_images_path):
+for _data_dir in (
+    config.covers_path,
+    config.book_images_path,
+    config.audiobooks_path,
+    config.audiobook_covers_path,
+):
     os.makedirs(_data_dir, exist_ok=True)
 
 # Mount static files
 app.mount("/static", StaticFiles(directory="frontend/static"), name="static")
 app.mount("/covers", StaticFiles(directory=config.covers_path), name="covers")
 app.mount("/book-images", StaticFiles(directory=config.book_images_path), name="book-images")
+app.mount(
+    "/audiobook-covers",
+    StaticFiles(directory=config.audiobook_covers_path),
+    name="audiobook-covers",
+)
 
 # Setup templates
 templates = Jinja2Templates(directory="frontend/templates")
@@ -293,6 +307,7 @@ app.include_router(maintenance.router)
 app.include_router(categories.router)
 app.include_router(hidden.router)
 app.include_router(opds.router)
+app.include_router(audiobooks.router)
 
 
 @app.get("/api/health")
@@ -371,6 +386,29 @@ async def rate_limit_handler(request: Request, exc: RateLimitError) -> JSONRespo
     return JSONResponse(
         status_code=status.HTTP_429_TOO_MANY_REQUESTS,
         content={"error": "Rate Limit Exceeded", "message": exc.message},
+    )
+
+
+@app.exception_handler(UploadTooLargeError)
+async def upload_too_large_handler(request: Request, exc: UploadTooLargeError) -> JSONResponse:
+    """Handle uploads that exceed the configured audiobook size cap (413)."""
+    return JSONResponse(
+        status_code=status.HTTP_413_CONTENT_TOO_LARGE,
+        content={"error": "Upload Too Large", "message": exc.message, "details": exc.details},
+    )
+
+
+@app.exception_handler(AudibleServiceError)
+async def audible_service_error_handler(
+    request: Request, exc: AudibleServiceError
+) -> JSONResponse:
+    """Handle Audible catalog lookup failures — upstream, not local (502)."""
+    logger.warning(
+        "AudibleServiceError on %s %s: %s", request.method, request.url.path, exc.message
+    )
+    return JSONResponse(
+        status_code=status.HTTP_502_BAD_GATEWAY,
+        content={"error": "Audible Unavailable", "message": exc.message},
     )
 
 
@@ -500,6 +538,12 @@ async def reader_page(book_id: int, request: Request) -> HTMLResponse:
         request: FastAPI request
     """
     return templates.TemplateResponse(request, "reader.html", {"book_id": book_id})
+
+
+@app.get("/audiobooks", response_class=HTMLResponse)
+async def audiobooks_page(request: Request) -> HTMLResponse:
+    """Render the dedicated audiobooks page (spec 016)."""
+    return templates.TemplateResponse(request, "audiobooks.html")
 
 
 @app.get("/settings", response_class=HTMLResponse)

@@ -19,6 +19,8 @@ Environment=DATABASE_URL=sqlite+aiosqlite:////var/lib/elibrary-manager/dawnstar_
 Environment=LIBRARY_PATH=/var/lib/elibrary-manager/library
 Environment=COVERS_PATH=/var/lib/elibrary-manager/static_covers
 Environment=BOOK_IMAGES_PATH=/var/lib/elibrary-manager/static_book_images
+Environment=AUDIOBOOKS_PATH=/var/lib/elibrary-manager/audiobooks
+Environment=AUDIOBOOK_COVERS_PATH=/var/lib/elibrary-manager/static_audiobook_covers
 
 # Load user configuration (API keys, etc.)
 EnvironmentFile=/etc/elibrary-manager/config.env
