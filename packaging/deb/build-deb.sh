@@ -14,7 +14,11 @@ PKG_DESCRIPTION="Lightweight ebook collection manager with AI-powered chapter su
  Reads EPUB, PDF, MOBI, FB2, CBZ, and Markdown files. Provides a web-based
  reader with bookmarking, note-taking, text-to-speech, OPDS catalogs,
  and highlighting support."
-PKG_DEPENDS="python3.12, libgl1, libglib2.0-0, xdg-utils"
+# Target system Python: the venv symlinks, pyvenv.cfg home and the apt
+# Depends all reference this interpreter. Debian trixie ships 3.13; set
+# ELIBRARY_TARGET_PY=3.12 to build for a bookworm-era target instead.
+TARGET_PY="${ELIBRARY_TARGET_PY:-3.13}"
+PKG_DEPENDS="python${TARGET_PY}, libgl1, libglib2.0-0, xdg-utils"
 # Service runs as this user. Set ELIBRARY_RUN_USER (e.g. =em) at build time for
 # personal installs that must read a user-owned library under /home; the build
 # then runs the service as that user with ProtectHome off. Default is the
@@ -67,26 +71,26 @@ mkdir -p "$PKG_DIR/usr/lib/systemd/system"
 echo "[3/12] Creating clean virtual environment..."
 cd "$PROJECT_ROOT"
 # Build a fresh venv with only production dependencies.
-# Pin the SYSTEM python3.12 — the interpreter the launcher symlinks to.
-# Bare `--python 3.12` can resolve to uv's managed standalone CPython, whose
-# pyvenv.cfg `home` redirects stdlib/lib-dynload lookup away from /usr; the
-# Debian binary then can't find shared stdlib modules at service start
+# Pin the SYSTEM target interpreter — the one the launcher symlinks to.
+# Bare `--python $TARGET_PY` can resolve to uv's managed standalone CPython,
+# whose pyvenv.cfg `home` redirects stdlib/lib-dynload lookup away from /usr;
+# the Debian binary then can't find shared stdlib modules at service start
 # (observed: ModuleNotFoundError: _contextvars → crash loop). An explicit
 # path forces the system interpreter and keeps home = /usr/bin.
-SYSTEM_PY="/usr/bin/python3.12"
+SYSTEM_PY="/usr/bin/python${TARGET_PY}"
 if [ -x "$SYSTEM_PY" ]; then
     uv venv "$INSTALL_ROOT/.venv" --python "$SYSTEM_PY" --clear
 else
-    echo "  WARNING: $SYSTEM_PY not found — falling back to uv-managed 3.12"
+    echo "  WARNING: $SYSTEM_PY not found — falling back to uv-managed $TARGET_PY"
     echo "  (pyvenv.cfg is normalized below so the package still resolves the"
     echo "  target system interpreter)"
-    uv venv "$INSTALL_ROOT/.venv" --python 3.12 --clear
+    uv venv "$INSTALL_ROOT/.venv" --python "$TARGET_PY" --clear
 fi
 
 # When the venv was built from uv's managed CPython, its pyvenv.cfg 'home'
 # points into ~/.local/share/uv — a path that does not exist on the target.
-# Repoint it to /usr/bin (where Depends: python3.12 puts the interpreter on
-# Debian) so stdlib and lib-dynload resolve on the installed system. Same
+# Repoint it to /usr/bin (where Depends: python${TARGET_PY} puts the
+# interpreter on Debian) so stdlib and lib-dynload resolve on the installed system. Same
 # CPython version/ABI, so the installed wheels remain valid.
 if grep -q "home = " "$INSTALL_ROOT/.venv/pyvenv.cfg" 2>/dev/null; then
     sed -i "s|^home = .*|home = /usr/bin|" "$INSTALL_ROOT/.venv/pyvenv.cfg"
@@ -155,18 +159,18 @@ cp "$PROJECT_ROOT/pyproject.toml" "$INSTALL_ROOT/"
 # --- Step 8: Fix venv python symlinks ---
 echo "[8/12] Fixing venv python symlinks..."
 VENV_BIN="$INSTALL_ROOT/.venv/bin"
-# Point symlinks to system python3.12 (will exist on target)
+# Point symlinks to the target system interpreter (exists via Depends)
 if [ -L "$VENV_BIN/python" ]; then
     rm -f "$VENV_BIN/python"
-    ln -s /usr/bin/python3.12 "$VENV_BIN/python"
+    ln -s "/usr/bin/python${TARGET_PY}" "$VENV_BIN/python"
 fi
 if [ -L "$VENV_BIN/python3" ]; then
     rm -f "$VENV_BIN/python3"
-    ln -s /usr/bin/python3.12 "$VENV_BIN/python3"
+    ln -s "/usr/bin/python${TARGET_PY}" "$VENV_BIN/python3"
 fi
-if [ -L "$VENV_BIN/python3.12" ]; then
-    rm -f "$VENV_BIN/python3.12"
-    ln -s /usr/bin/python3.12 "$VENV_BIN/python3.12"
+if [ -L "$VENV_BIN/python${TARGET_PY}" ]; then
+    rm -f "$VENV_BIN/python${TARGET_PY}"
+    ln -s "/usr/bin/python${TARGET_PY}" "$VENV_BIN/python${TARGET_PY}"
 fi
 
 # --- Step 9: Strip unnecessary files ---
