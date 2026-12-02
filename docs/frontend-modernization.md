@@ -6,13 +6,25 @@ The frontend is **vanilla ES2015+ JavaScript** served as classic `<script>`
 tags by FastAPI. There is no framework and no runtime build step. The reader
 was a single ~3,400-line monolith (`reader-icecream.js`) and has now been
 **decomposed into focused modules** under `frontend/static/js/reader/`. The
-library and TTS files remain monolithic and are the next candidates.
+library page was a single ~3,500-line monolith (`library.js`) and has now been
+**decomposed into 15 modules** under `frontend/static/js/library/`. The TTS
+file remains monolithic and is the last candidate.
 
 | File | Lines | Concern | Status |
 |------|-------|---------|--------|
 | `frontend/static/js/reader/*.js` | ~3,400 (12 files) | Reader UI, TOC, chapters, caching, prefetch, bookmarks, notes, annotations, summary, autoscroll, TTS bridge | ✅ modularized |
-| `frontend/static/js/library.js`        | ~2,600 | Library grid/table, filtering, sorting, search, upload, import, categories | ⏳ pending |
+| `frontend/static/js/library/*.js` | ~3,400 (15 files) | Library grid/table, filtering, sorting, search, upload, import, scan, categories, directories, hidden books, bulk selection, stats | ✅ modularized 2026-12-02 |
 | `frontend/static/js/tts.js`            | ~1,200 | Text-to-speech engine + UI | ⏳ pending |
+
+The library split was done as a **lossless line-for-line move** (AST-exact
+function/var extraction via espree, verified by a reassembly check: zero
+non-blank lines lost, every module passes `node --check`), then verified live
+in headless Chrome: module load with zero console errors, cross-module calls
+(view switching, filters, modals, details, selection mode, stats), and the
+opds.js interplay against the new globals. `eslint.config.js` gained
+`no-undef: off` for `static/js/library/**` (classic-script split, same
+rationale as the reader) and `prefer-const: off` for the cross-file `let`
+state bindings; `lint:modular` covers the new directory.
 
 `CLAUDE.md` previously claimed "React / Next.js (App Router)" — that was
 aspirational, not reality. The JS rules in `CLAUDE.md` have been corrected.
@@ -71,7 +83,7 @@ aspirational, not reality. The JS rules in `CLAUDE.md` have been corrected.
    end-to-end).
 4. ⏳ Route the reader's `fetch` calls through `lib/api.js` (mechanical) and
    route the remaining `localStorage` access through `lib/storage.js`.
-5. ⏳ Repeat the split for `library.js` and `tts.js`.
+5. ✅ **Split the library monolith into classic-script modules under `static/js/library/`** (state, ui, data, grid, filters, series, book-actions, modals, scan, categories, directories, hidden, selection, stats, init) — lossless move, live-verified 2026-12-02. `tts.js` remains.
 6. ⏳ (Optional, later) Convert the classic modules to ES modules + `addEventListener`,
    removing the inline `onclick` handler contract; bundle via `build.mjs`.
 

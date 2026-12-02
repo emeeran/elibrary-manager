@@ -67,7 +67,9 @@ eLibrary-Manager/
 - Tailwind-inspired utility CSS (no build step currently)
 - Vanilla JavaScript (ES2015+) — modularized into `static/js/reader/*.js`
   (state, chapters, panels, settings, search, annotations, summary, tts-bridge,
-  autoscroll, ui, init, globals) plus `library.js` and `tts.js`
+  autoscroll, ui, init, globals) and `static/js/library/*.js` (state, ui, data,
+  grid, filters, series, book-actions, modals, scan, categories, directories,
+  hidden, selection, stats, init); `tts.js` remains a monolith
   (see *Frontend modernization roadmap* below)
 
 **Processing:**
@@ -189,7 +191,11 @@ incremental plan (tracked in `docs/frontend-modernization.md`):
    `init.js`, `globals.js`. **DONE** (classic-script split preserving the
    inline-handler contract; see `docs/frontend-modernization.md`).
 4. Add Vitest unit tests for extracted modules.
-5. Adopt the same pattern for `library.js` and `tts.js`.
+5. Adopt the same pattern for `library.js` and `tts.js`. **library.js DONE
+   2026-12-02** — lossless split into 15 modules under `static/js/library/`
+   (state, ui, data, grid, filters, series, book-actions, modals, scan,
+   categories, directories, hidden, selection, stats, init); `tts.js`
+   pending.
 
 ## Reference Implementation
 
@@ -236,8 +242,9 @@ The PRD (`trash2review/Gemini-Dawnstar eBook Manager PRD.md`, parked reference m
 
 > **Current reality:** the frontend is **vanilla JS + Jinja2 templates** (no
 > React/Next.js). The reader has been split into focused modules under
-> `frontend/static/js/reader/` (~3.4k LOC decomposed); `library.js` (~2.6k LOC)
-> and `tts.js` (~1.2k LOC) are large monoliths. New work should
+> `frontend/static/js/reader/` (~3.4k LOC decomposed), and the library page
+> into `frontend/static/js/library/` (15 modules, ~3.5k LOC decomposed).
+> `tts.js` (~1.2k LOC) remains the last monolith. New work should
 > extract focused ES modules and migrate toward a small bundler (see the
 > *Frontend modernization roadmap* in `docs/`).
 

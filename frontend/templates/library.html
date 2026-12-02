@@ -838,7 +838,23 @@
     <script src="/static/js/lib/storage.js?v=1" defer></script>
     <script src="/static/js/lib/notify.js?v=2" defer></script>
     <script src="/static/js/theme.js?v=2" defer></script>
-    <script src="/static/js/library.js?v=37" defer></script>
+    <!-- Library modules (classic-script split of the old library.js; order
+         matters: state first, init last). -->
+    <script src="/static/js/library/state.js?v=1" defer></script>
+    <script src="/static/js/library/ui.js?v=1" defer></script>
+    <script src="/static/js/library/data.js?v=1" defer></script>
+    <script src="/static/js/library/grid.js?v=1" defer></script>
+    <script src="/static/js/library/filters.js?v=1" defer></script>
+    <script src="/static/js/library/series.js?v=1" defer></script>
+    <script src="/static/js/library/book-actions.js?v=1" defer></script>
+    <script src="/static/js/library/modals.js?v=1" defer></script>
+    <script src="/static/js/library/scan.js?v=1" defer></script>
+    <script src="/static/js/library/categories.js?v=1" defer></script>
+    <script src="/static/js/library/directories.js?v=1" defer></script>
+    <script src="/static/js/library/hidden.js?v=1" defer></script>
+    <script src="/static/js/library/selection.js?v=1" defer></script>
+    <script src="/static/js/library/stats.js?v=1" defer></script>
+    <script src="/static/js/library/init.js?v=1" defer></script>
     <script src="/static/js/opds.js?v=1" defer></script>
     <script src="/static/js/resize-sidebar.js" defer></script>
     <script>

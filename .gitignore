@@ -49,13 +49,13 @@ env/
 .claude/
 
 # Project Specific
-library/
-uploads/
-dawnstar_data/
-backups/
-static_covers/
-static_book_images/
-nas_cache/
+/library/
+/uploads/
+/dawnstar_data/
+/backups/
+/static_covers/
+/static_book_images/
+/nas_cache/
 *.db
 *.db-journal
 *.db-wal
