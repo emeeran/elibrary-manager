@@ -258,6 +258,13 @@ app.add_middleware(CSRFMiddleware)  # Same-origin check for mutating requests
 app.add_middleware(SecurityHeadersMiddleware)  # CSP + browser security headers
 app.add_middleware(ProductionMiddleware)  # Logging + caching + rate limiting (outermost)
 
+# The covers/book-images directories are runtime state (gitignored); create
+# them on import so fresh checkouts — CI runners, new clones — don't crash
+# before the app can boot. The database directory is created by
+# DatabaseManager.init_db().
+for _data_dir in (config.covers_path, config.book_images_path):
+    os.makedirs(_data_dir, exist_ok=True)
+
 # Mount static files
 app.mount("/static", StaticFiles(directory="frontend/static"), name="static")
 app.mount("/covers", StaticFiles(directory=config.covers_path), name="covers")
