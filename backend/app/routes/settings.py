@@ -14,7 +14,6 @@ from app.logging_config import get_logger
 from app.repositories import SettingsRepository
 from app.schemas import (
     AIConnectionTest,
-    NASHealthResponse,
     PDFViewerStatus,
     PDFViewerToggle,
     SettingsCreate,
@@ -253,27 +252,6 @@ async def test_ai_connection(request: AIConnectionTest) -> dict:
         raise HTTPException(
             status_code=400, detail={"error": "Connection failed", "message": str(e)}
         ) from e
-
-
-@router.get("/settings/nas-health", response_model=NASHealthResponse)
-async def get_nas_health(request: Request) -> NASHealthResponse:
-    """Get current NAS mount health status."""
-    nas_backend = getattr(request.app.state, "nas_backend", None)
-    if not nas_backend:
-        return NASHealthResponse(
-            healthy=False,
-            mount_path="",
-            details="NAS not configured",
-        )
-    health = await nas_backend.health_check()
-    return NASHealthResponse(
-        healthy=health["healthy"],
-        last_check=nas_backend.status.get("last_check"),
-        mount_path=nas_backend.mount_path,
-        details=health.get("details"),
-    )
-
-
 @router.post("/settings/test-nas")
 async def test_nas_connection(request: Request) -> dict:
     """Test NAS mount connectivity on demand."""

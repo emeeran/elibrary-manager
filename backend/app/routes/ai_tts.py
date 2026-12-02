@@ -56,38 +56,6 @@ async def list_ai_providers(db: AsyncSession = Depends(get_db)) -> dict:
         "active_provider": active,
         "default_provider": config.ai_default_provider,
     }
-
-
-@router.get("/ai/providers/active")
-async def get_active_provider(db: AsyncSession = Depends(get_db)) -> dict:
-    """Get currently active AI provider.
-
-    Returns:
-        Active provider name
-    """
-    service = ReaderService(db)
-    active = await service.get_active_ai_provider()
-
-    return {"active_provider": active}
-
-
-@router.post("/ai/providers/switch")
-async def switch_ai_provider(provider_name: str, db: AsyncSession = Depends(get_db)) -> dict:
-    """Manually switch AI provider.
-
-    Args:
-        provider_name: Provider name to switch to
-        db: Database session
-
-    Returns:
-        New provider configuration
-    """
-    service = ReaderService(db)
-    result = await service.switch_ai_provider(provider_name)
-
-    return result
-
-
 @router.post("/ai/transform")
 async def transform_selection(request: Request) -> dict:
     """Translate or define a text selection via the AI provider chain.
@@ -128,41 +96,6 @@ async def transform_selection(request: Request) -> dict:
 # ============================================
 # TEXT-TO-SPEECH ENDPOINTS
 # ============================================
-
-
-@router.get("/tts/engines")
-async def get_tts_engines() -> dict:
-    """Get available TTS engines with their status.
-
-    Returns:
-        Dictionary with available engines and default
-    """
-    return {
-        "engines": [
-            {
-                "id": ENGINE_EDGETTS,
-                "name": "EdgeTTS (Neural)",
-                "description": "High-quality neural voices from Microsoft Edge",
-                "is_server": True,
-            },
-            {
-                "id": ENGINE_BROWSER,
-                "name": "Browser Speech",
-                "description": "Built-in browser text-to-speech",
-                "is_server": False,
-            },
-            {
-                "id": ENGINE_GTTS,
-                "name": "Google TTS",
-                "description": "Basic text-to-speech from Google",
-                "is_server": True,
-            },
-        ],
-        "default_engine": ENGINE_EDGETTS,
-        "fallback_order": [ENGINE_EDGETTS, ENGINE_BROWSER, ENGINE_GTTS],
-    }
-
-
 @router.get("/tts/voices")
 async def get_tts_voices(engine: str = ENGINE_EDGETTS) -> dict:
     """Get available voices for the specified TTS engine.

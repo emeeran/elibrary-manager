@@ -123,24 +123,6 @@ async def remove_category_from_book(
     await db.delete(link)
     await db.flush()
     return {"message": "Category removed from book"}
-
-
-@router.post("/books/{book_id}/auto-categorize")
-async def auto_categorize_book(
-    book_id: int,
-    db: AsyncSession = Depends(get_db),
-) -> dict:
-    """Auto-categorize a single book using hybrid rule-based + AI approach."""
-    from app.repositories import BookRepository
-    from app.services.categorization_service import CategorizationService
-
-    repo = BookRepository(db)
-    book = await repo.get_by_id_or_404(book_id)
-
-    cat_service = CategorizationService(db)
-    return await cat_service.auto_categorize(book)
-
-
 @router.get("/library/auto-categorize-stream")
 async def auto_categorize_stream(db: AsyncSession = Depends(get_db)) -> StreamingResponse:
     """SSE stream for real-time categorization progress."""

@@ -1051,87 +1051,9 @@ async def enrich_book_metadata(
         raise HTTPException(status_code=503, detail=str(e)) from e
 
     return {"proposals": parse_proposals(raw), "provider": orchestrator.current_provider}
-
-
-@router.get("/stats")
-async def get_library_stats(db: AsyncSession = Depends(get_db)) -> dict:
-    """Get library statistics.
-
-    Returns:
-        Library stats dictionary
-    """
-    service = LibraryService(db)
-    stats = await service.get_library_stats()
-    return stats
-
-
 # ============================================
 # NAS CACHE ENDPOINTS
 # ============================================
-
-
-@router.post("/books/{book_id}/cache")
-async def cache_book_offline(book_id: int, db: AsyncSession = Depends(get_db)) -> dict:
-    """Pre-cache a NAS book for offline access.
-
-    Args:
-        book_id: Book primary key.
-        db: Database session.
-
-    Returns:
-        Success message with cache info.
-    """
-    from app.nas_cache import get_nas_cache
-    from app.repositories import BookRepository
-
-    repo = BookRepository(db)
-    book = await repo.get_by_id(book_id)
-    if not book:
-        raise HTTPException(status_code=404, detail="Book not found")
-
-    if getattr(book, "storage_type", "local") != "nas":
-        return {"message": "Only NAS books can be cached for offline access"}
-
-    cache = get_nas_cache()
-    if not cache:
-        raise HTTPException(status_code=400, detail="NAS cache not configured")
-
-    cached_path = await cache.put(book.path)
-    size = os.path.getsize(cached_path) if os.path.exists(cached_path) else 0
-    return {
-        "message": "Book cached for offline access",
-        "cached_path": cached_path,
-        "size_bytes": size,
-    }
-
-
-@router.delete("/books/{book_id}/cache")
-async def remove_book_cache(book_id: int, db: AsyncSession = Depends(get_db)) -> dict:
-    """Remove a book from the offline cache.
-
-    Args:
-        book_id: Book primary key.
-        db: Database session.
-
-    Returns:
-        Success message.
-    """
-    from app.nas_cache import get_nas_cache
-    from app.repositories import BookRepository
-
-    repo = BookRepository(db)
-    book = await repo.get_by_id(book_id)
-    if not book:
-        raise HTTPException(status_code=404, detail="Book not found")
-
-    cache = get_nas_cache()
-    if not cache:
-        raise HTTPException(status_code=400, detail="NAS cache not configured")
-
-    removed = await cache.remove(book.path)
-    return {
-        "message": "Cache removed" if removed else "Book was not cached",
-    }
 @router.get("/library/directories")
 async def list_directories(
     parent: str | None = None,

@@ -215,27 +215,6 @@ async def calibre_web_url(book_id: int, db: AsyncSession = Depends(get_db)) -> d
     # Calibre-Web routes books by their numeric Calibre id.
     url = urljoin(base + "/", f"book/{book.calibre_id}")
     return {"url": url, "calibre_id": book.calibre_id}
-
-
-@router.get("/books/{book_id}/open-calibre-web", response_class=RedirectResponse)
-async def open_calibre_web(book_id: int, db: AsyncSession = Depends(get_db)) -> RedirectResponse:
-    """Convenience 302 redirect to the book's Calibre-Web page.
-
-    Lets a frontend use a plain anchor ``href`` (or window.open) and still go
-    through a validated, configured endpoint. 404s if the book isn't linked or
-    Calibre-Web isn't configured.
-    """
-    info = await calibre_web_url(book_id, db)
-    if not info.get("url"):
-        reason = info.get("reason", "unavailable")
-        raise HTTPException(
-            status_code=404,
-            detail=f"Calibre-Web link unavailable ({reason}).",
-        )
-    # ``url`` already encodes the id; quote defensively in case of odd paths.
-    return RedirectResponse(url=info["url"])  # type: ignore[arg-type]
-
-
 # ---------------------------------------------------------------------- #
 # Reverse-direction deep link (spec 013)
 # ---------------------------------------------------------------------- #

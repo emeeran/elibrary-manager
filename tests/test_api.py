@@ -40,26 +40,6 @@ async def test_ai_providers_endpoint(client: AsyncClient):
     assert "providers" in response.json()
     assert "active_provider" in response.json()
 
-
-@pytest.mark.asyncio
-async def test_ai_provider_active_endpoint(client: AsyncClient):
-    """Test get active AI provider endpoint."""
-    response = await client.get("/api/ai/providers/active")
-
-    assert response.status_code == 200
-    assert "active_provider" in response.json()
-
-
-@pytest.mark.asyncio
-async def test_library_stats(client: AsyncClient):
-    """Test library statistics endpoint."""
-    response = await client.get("/api/stats")
-
-    assert response.status_code == 200
-    assert "total_books" in response.json()
-    assert response.json()["total_books"] >= 0
-
-
 @pytest.mark.asyncio
 async def test_library_scan(client: AsyncClient, temp_library):
     """Test library scan endpoint."""

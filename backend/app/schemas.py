@@ -435,15 +435,6 @@ class AIConnectionTest(BaseModel):
 # ============================================
 
 
-class NASHealthResponse(BaseModel):
-    """Schema for NAS health check response."""
-
-    healthy: bool
-    last_check: datetime | None = None
-    mount_path: str
-    details: str | None = None
-
-
 class PDFViewerToggle(BaseModel):
     """Request body for enabling/disabling eLM as the system PDF viewer."""
 

@@ -96,16 +96,6 @@ async def test_book_update_favorite(client: AsyncClient, db_session):
     assert response.status_code == 200
     assert response.json()["is_favorite"] is False
 
-
-@pytest.mark.asyncio
-async def test_stats_endpoint(client: AsyncClient):
-    """Test library stats endpoint."""
-    response = await client.get("/api/stats")
-    assert response.status_code == 200
-    data = response.json()
-    assert "total_books" in data
-
-
 @pytest.mark.asyncio
 async def test_book_update_progress(client: AsyncClient, db_session):
     """Test updating reading progress."""
@@ -276,17 +266,6 @@ async def test_settings_update(client: AsyncClient):
 # TTS ENDPOINTS
 # ============================================
 
-
-@pytest.mark.asyncio
-async def test_tts_engines(client: AsyncClient):
-    """Test TTS engines listing."""
-    response = await client.get("/api/tts/engines")
-    assert response.status_code == 200
-    data = response.json()
-    assert len(data["engines"]) == 3
-    assert data["default_engine"] == "edgetts"
-
-
 @pytest.mark.asyncio
 async def test_tts_voices(client: AsyncClient):
     """Test TTS voices listing."""
@@ -356,58 +335,3 @@ async def test_assign_category_to_book(client: AsyncClient, db_session):
 # EXPORT ENDPOINT (markdown + json)
 # ============================================
 
-
-@pytest.mark.asyncio
-async def test_export_markdown(client: AsyncClient, db_session):
-    """Markdown export returns book title and a markdown blob."""
-    book = await _create_test_book(db_session)
-    await client.post(
-        f"/api/books/{book.id}/bookmarks",
-        json={"chapter_index": 0, "position_in_chapter": 0, "title": "Mark One"},
-    )
-    resp = await client.get(f"/api/books/{book.id}/export?format=markdown")
-    assert resp.status_code == 200
-    data = resp.json()
-    assert data["book_title"] == book.title
-    assert "Mark One" in data["markdown"]
-
-
-@pytest.mark.asyncio
-async def test_export_json_structure_and_disposition(client: AsyncClient, db_session):
-    """JSON export returns structured data as a downloadable attachment."""
-    book = await _create_test_book(db_session)
-    await client.post(
-        f"/api/books/{book.id}/bookmarks",
-        json={"chapter_index": 2, "position_in_chapter": 50, "title": "BK"},
-    )
-    await client.post(
-        f"/api/books/{book.id}/notes",
-        json={
-            "chapter_index": 2,
-            "position_in_chapter": 50,
-            "content": "a note",
-            "color": "yellow",
-        },
-    )
-
-    resp = await client.get(f"/api/books/{book.id}/export?format=json")
-    assert resp.status_code == 200
-    assert resp.headers["content-type"].startswith("application/json")
-    assert "attachment" in resp.headers["content-disposition"]
-    assert ".json" in resp.headers["content-disposition"]
-
-    payload = resp.json()
-    assert payload["book"]["title"] == book.title
-    assert len(payload["bookmarks"]) == 1
-    assert payload["bookmarks"][0]["title"] == "BK"
-    assert len(payload["notes"]) == 1
-    assert payload["notes"][0]["content"] == "a note"
-    assert "exported_at" in payload
-
-
-@pytest.mark.asyncio
-async def test_export_rejects_bad_format(client: AsyncClient, db_session):
-    """Unknown format values are rejected with 400."""
-    book = await _create_test_book(db_session)
-    resp = await client.get(f"/api/books/{book.id}/export?format=csv")
-    assert resp.status_code == 400

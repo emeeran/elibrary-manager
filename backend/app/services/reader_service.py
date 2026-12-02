@@ -306,46 +306,6 @@ class ReaderService:
         orchestrator = await get_ai_orchestrator()
         return await orchestrator.get_active_provider()
 
-    async def switch_ai_provider(self, provider_name: str) -> dict:
-        """Manually switch to a specific AI provider.
-
-        Args:
-            provider_name: Name of the provider to use
-
-        Returns:
-            Status dictionary
-
-        Raises:
-            ValueError: If provider is not found
-        """
-        orchestrator = await get_ai_orchestrator()
-
-        target_provider = None
-        for provider in orchestrator.providers:
-            if provider.name == provider_name:
-                target_provider = provider
-                break
-
-        if not target_provider:
-            raise ValueError(
-                f"Provider '{provider_name}' not found. "
-                f"Available: {[p.name for p in orchestrator.providers]}"
-            )
-
-        is_healthy = await target_provider.health_check()
-        if not is_healthy:
-            raise ValueError(f"Provider '{provider_name}' is not available")
-
-        orchestrator.providers.remove(target_provider)
-        orchestrator.providers.insert(0, target_provider)
-
-        logger.info(f"Switched to AI provider: {provider_name}")
-
-        return {
-            "active_provider": provider_name,
-            "provider_order": [p.name for p in orchestrator.providers],
-        }
-
     async def get_table_of_contents(self, book_id: int) -> list[dict]:
         """Get table of contents for a book.
 
@@ -421,23 +381,6 @@ class ReaderService:
         )
         return list(result.scalars().all())
 
-    async def get_bookmark(self, bookmark_id: int) -> Bookmark:
-        """Get a bookmark by ID.
-
-        Args:
-            bookmark_id: Bookmark primary key
-
-        Returns:
-            Bookmark instance
-
-        Raises:
-            ResourceNotFoundError: If bookmark not found
-        """
-        result = await self.session.execute(select(Bookmark).where(Bookmark.id == bookmark_id))
-        bookmark = result.scalar_one_or_none()
-        if not bookmark:
-            raise ResourceNotFoundError(f"Bookmark {bookmark_id} not found")
-        return bookmark
 
     async def delete_bookmark(self, bookmark_id: int) -> None:
         """Delete a bookmark.

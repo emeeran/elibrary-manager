@@ -106,14 +106,3 @@ async def logout(request: Request) -> JSONResponse:
     )
     response.delete_cookie(SESSION_COOKIE_NAME)
     return response
-
-
-@router.get("/api/auth/status")
-async def auth_status(request: Request) -> JSONResponse:
-    """Return current authentication status."""
-    token = request.cookies.get(SESSION_COOKIE_NAME)
-    authenticated = bool(token and (await validate_session(token) if token else False))
-    return JSONResponse(
-        status_code=200,
-        content={"authenticated": authenticated},
-    )

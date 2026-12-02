@@ -1,7 +1,5 @@
 """Reader routes for chapter content, bookmarks, notes, and annotations."""
 
-import json
-from datetime import UTC, datetime
 
 import nh3
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
@@ -185,52 +183,6 @@ async def get_chapter(
         "current_chapter": chapter_index,
         "estimated_pages": estimated_pages,
     }
-
-
-@router.get("/books/{book_id}/chapters")
-async def get_batch_chapters(
-    book_id: int, start: int = 0, end: int = 5, db: AsyncSession = Depends(get_db)
-) -> dict:
-    """Get multiple chapters in a single request for continuous scroll.
-
-    Args:
-        book_id: Book primary key.
-        start: Start chapter index (inclusive).
-        end: End chapter index (exclusive).
-        db: Database session.
-
-    Returns:
-        Dictionary with list of chapters.
-    """
-    from app.reader_engine import ReaderEngine, get_reader_engine
-
-    # Get book path
-    from app.repositories import BookRepository
-
-    repo = BookRepository(db)
-    book = await repo.get_by_id(book_id)
-    if not book:
-        raise ResourceNotFoundError("Book not found", {"book_id": book_id})
-
-    engine = get_reader_engine()
-    chapters_data = []
-    for idx in range(start, min(end, 100)):  # Cap at 100 chapters per request
-        try:
-            content, title, total = await engine.get_chapter_content(book.path, idx)
-            chapters_data.append(
-                {
-                    "index": idx,
-                    "title": title,
-                    "content": _sanitize_html(content),
-                    "estimated_pages": ReaderEngine.estimate_chapter_pages(content),
-                }
-            )
-        except Exception:
-            break
-
-    return {"chapters": chapters_data, "total_chapters": total if chapters_data else 0}
-
-
 @router.get("/books/{book_id}/summary/{chapter_index}")
 async def get_summary(
     book_id: int, chapter_index: int, refresh: bool = False, db: AsyncSession = Depends(get_db)
@@ -506,27 +458,6 @@ async def delete_bookmark(bookmark_id: int, db: AsyncSession = Depends(get_db)) 
     service = ReaderService(db)
     await service.delete_bookmark(bookmark_id)
     return {"message": "Bookmark deleted successfully"}
-
-
-@router.get("/bookmarks/{bookmark_id}/jump")
-async def jump_to_bookmark(bookmark_id: int, db: AsyncSession = Depends(get_db)) -> dict:
-    """Get bookmark data for navigation.
-
-    Args:
-        bookmark_id: Bookmark primary key
-        db: Database session
-
-    Returns:
-        Bookmark navigation data
-    """
-    service = ReaderService(db)
-    bookmark = await service.get_bookmark(bookmark_id)
-    return {
-        "chapter_index": bookmark.chapter_index,
-        "position_in_chapter": bookmark.position_in_chapter,
-    }
-
-
 # ============================================
 # NOTE ENDPOINTS
 # ============================================
@@ -663,133 +594,6 @@ async def delete_annotation(annotation_id: int, db: AsyncSession = Depends(get_d
 # ============================================
 # EXPORT ENDPOINT
 # ============================================
-
-
-@router.get("/books/{book_id}/export")
-async def export_book_data(
-    book_id: int,
-    format: str = "markdown",
-    db: AsyncSession = Depends(get_db),
-) -> Response:
-    """Export bookmarks, notes, and annotations.
-
-    Args:
-        book_id: Book primary key
-        format: "markdown" (default, human-readable) or "json" (structured,
-            machine-readable — suitable for backup and re-import).
-        db: Database session
-
-    Returns:
-        Markdown body (``{book_title, markdown}`` JSON) or a JSON file download.
-
-    Raises:
-        ResourceNotFoundError: If the book does not exist.
-        HTTPException: If ``format`` is not one of markdown|json.
-    """
-    service = ReaderService(db)
-    book = await service.book_repo.get_by_id_or_404(book_id)
-
-    bookmarks = await service.list_bookmarks(book_id)
-    notes = await service.list_notes(book_id)
-    annotations = await service.list_annotations(book_id)
-
-    if format == "json":
-        payload = {
-            "book": {
-                "id": book.id,
-                "title": book.title,
-                "author": book.author,
-            },
-            "exported_at": datetime.now(UTC).isoformat(),
-            "bookmarks": [
-                {
-                    "chapter_index": bm.chapter_index,
-                    "position_in_chapter": bm.position_in_chapter,
-                    "title": bm.title,
-                    "notes": bm.notes,
-                    "created_at": bm.created_at.isoformat() if bm.created_at else None,
-                }
-                for bm in bookmarks
-            ],
-            "notes": [
-                {
-                    "chapter_index": n.chapter_index,
-                    "position_in_chapter": n.position_in_chapter,
-                    "quoted_text": n.quoted_text,
-                    "content": n.content,
-                    "color": n.color,
-                    "created_at": n.created_at.isoformat() if n.created_at else None,
-                    "updated_at": n.updated_at.isoformat() if n.updated_at else None,
-                }
-                for n in notes
-            ],
-            "annotations": [
-                {
-                    "chapter_index": a.chapter_index,
-                    "start_position": a.start_position,
-                    "end_position": a.end_position,
-                    "text": a.text,
-                    "color": a.color,
-                    "note": a.note,
-                    "created_at": a.created_at.isoformat() if a.created_at else None,
-                }
-                for a in annotations
-            ],
-        }
-        safe_title = "".join(c if c.isalnum() or c in ("-", "_") else "_" for c in book.title)[
-            :80
-        ] or str(book.id)
-        body = json.dumps(payload, indent=2, ensure_ascii=False)
-        return Response(
-            content=body,
-            media_type="application/json",
-            headers={"Content-Disposition": f'attachment; filename="{safe_title}.json"'},
-        )
-
-    if format != "markdown":
-        raise HTTPException(status_code=400, detail="format must be 'markdown' or 'json'")
-
-    lines = [
-        f"# {book.title}",
-        f"**Author:** {book.author or 'Unknown'}",
-        "",
-    ]
-
-    if bookmarks:
-        lines.append("## Bookmarks")
-        for bm in bookmarks:
-            title = bm.title or f"Ch. {bm.chapter_index + 1}"
-            lines.append(f"- **{title}** (Chapter {bm.chapter_index + 1})")
-            if bm.notes:
-                lines.append(f"  > {bm.notes}")
-        lines.append("")
-
-    if notes:
-        lines.append("## Notes")
-        for n in notes:
-            lines.append(f"- **Chapter {n.chapter_index + 1}** [{n.color}]")
-            if n.quoted_text:
-                lines.append(f"  > {n.quoted_text}")
-            lines.append(f"  {n.content}")
-        lines.append("")
-
-    if annotations:
-        lines.append("## Annotations")
-        for a in annotations:
-            lines.append(
-                f"- **Chapter {a.chapter_index + 1}** [{a.color}] "
-                f'"{a.text[:100]}{"..." if len(a.text) > 100 else ""}"'
-            )
-            if a.note:
-                lines.append(f"  Note: {a.note}")
-        lines.append("")
-
-    if not bookmarks and not notes and not annotations:
-        lines.append("*No bookmarks, notes, or annotations yet.*")
-
-    return {"book_title": book.title, "markdown": "\n".join(lines)}
-
-
 # ---- Ask this book (item 2.1) ----
 
 MAX_ASK_QUESTION_LENGTH = 500
