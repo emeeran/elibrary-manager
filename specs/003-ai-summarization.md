@@ -1,8 +1,8 @@
 # SPEC-003: AI Summarization
 
 - **Status:** Active
-- **Version:** 1.1.0
-- **Last Updated:** 2026-11-01
+- **Version:** 1.2.0
+- **Last Updated:** 2026-12-02
 
 ## Purpose
 
@@ -155,36 +155,14 @@ Provides AI-generated summaries for individual book chapters and complete books.
 ```
 **And** each provider entry includes `name`, `model`, `priority`, `available` (health check result), and `is_current`
 **And** `default_provider` comes from `config.ai_default_provider`
+**And** the currently active provider is reported in the same response as `active_provider`
 
-### AC-003.16: Get Active Provider
+### AC-003.16–003.19: Removed 2026-12-02 (deprecation sweep)
 
-**Given** the orchestrator has or has not been used yet
-**When** the client sends `GET /api/ai/providers/active`
-**Then** the system returns HTTP 200 with `{ "active_provider": "<provider_name>" }`
-**And** if no summarization has been performed yet, `active_provider` is `"none"`
-
-### AC-003.17: Switch Active Provider
-
-**Given** the target provider exists in the orchestrator's provider list
-**And** the target provider passes its health check
-**When** the client sends `POST /api/ai/providers/switch` with body `provider_name` (string)
-**Then** the system removes the target provider from its current position in the list
-**And** inserts it at position 0 (highest priority)
-**And** returns HTTP 200 with `{ "active_provider": "<provider_name>", "provider_order": ["<name>", ...] }`
-
-### AC-003.18: Switch to Invalid Provider
-
-**Given** the target provider name does not match any provider in the orchestrator's list
-**When** the client sends `POST /api/ai/providers/switch` with an unknown `provider_name`
-**Then** the system raises `ValueError` with message `"Provider '{name}' not found. Available: [...]"`
-**And** returns HTTP 500 (unhandled ValueError) or the application error handler converts it
-
-### AC-003.19: Switch to Unhealthy Provider
-
-**Given** the target provider exists but fails its health check
-**When** the client sends `POST /api/ai/providers/switch` with that provider's name
-**Then** the system raises `ValueError` with message `"Provider '{name}' is not available"`
-**And** the provider order is not modified
+`GET /api/ai/providers/active` and `POST /api/ai/providers/switch` had no
+client caller: the reader consumes the provider list above (`active_provider`
+is included there), and provider selection is persisted through
+`POST /api/settings` (`ai_provider`), not a dedicated switch endpoint.
 
 ### AC-003.20: Rate Limiting
 
@@ -273,8 +251,8 @@ Provide a clear, well-structured summary that helps readers understand the chapt
 | GET | `/api/books/{book_id}/summary/{chapter_index}` | `refresh` (bool, default false) | - | `200 { summary, provider, created_at }` | `404` book/chapter not found, `500` AI service error | Get or generate chapter summary |
 | GET | `/api/books/{book_id}/summary` | `refresh` (bool, default false) | - | `200 { summary, provider, created_at }` | `404` book not found, `500` AI service error | Get or generate full book summary |
 | GET | `/api/ai/providers` | - | - | `200 { providers[], active_provider, default_provider }` | - | List all providers with health status |
-| GET | `/api/ai/providers/active` | - | - | `200 { active_provider }` | - | Get currently active provider name |
-| POST | `/api/ai/providers/switch` | - | `provider_name` (string) | `200 { active_provider, provider_order[] }` | `500` provider not found or unhealthy | Switch active provider |
+| GET | `/api/ai/providers/active` | — | — | — | — | **Removed 2026-12-02 (deprecation sweep)** — no client caller; `active_provider` is part of `GET /api/ai/providers` |
+| POST | `/api/ai/providers/switch` | — | — | — | — | **Removed 2026-12-02 (deprecation sweep)** — no client caller; selection persists via `POST /api/settings` |
 
 ### Data Models
 

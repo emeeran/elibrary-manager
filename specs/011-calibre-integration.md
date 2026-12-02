@@ -1,8 +1,8 @@
 # 011 — Calibre Integration
 
 **Status:** Active  
-**Version:** 1.3.0  
-**Last Updated:** 2026-08-05  
+**Version:** 1.4.0  
+**Last Updated:** 2026-12-02  
 **Key Files:** `app/services/calibre_sync_service.py`, `app/services/calibre_sync_monitor.py`, `app/routes/calibre.py`, `app/routes/library.py`, `app/models.py`
 
 ## Overview
@@ -60,8 +60,8 @@ always lives on the local filesystem.
 - **AC-11:** `GET /api/books/{id}/calibre-web-url` returns `{url, calibre_id}`
   when the book is Calibre-imported **and** `calibre_web_url` is configured;
   otherwise `{url: null, reason}` with a human-readable reason.
-- **AC-12:** `GET /api/books/{id}/open-calibre-web` 302-redirects to the
-  Calibre-Web book page (404 if unavailable).
+- **AC-12 (Removed 2026-12-02, deprecation sweep):** `GET /api/books/{id}/open-calibre-web`
+  had no client caller — the UI opens the URL it gets from AC-11 itself.
 
 ### Settings
 
@@ -125,6 +125,11 @@ always lives on the local filesystem.
   stats; they appear in the "Deleted" view (alongside stale-file books) and are
   counted as `deleted_books`.
 - **AC-28:** `POST /api/books/{id}/restore` clears `is_deleted` (404 if missing).
+- **AC-28a (v1.4):** The Deleted view offers a per-book **Restore** action
+  that calls `POST /api/books/{id}/restore` and reloads the view, so a
+  soft-deleted book returns to the library without a re-scan. The delete
+  confirmation dialog already promises this ("You can restore them from the
+  Deleted view").
 - **AC-29:** An auto-sync monitor (`CalibreSyncMonitor`) runs in the lifespan
   when both `calibre_library_path` and a non-zero
   `calibre_auto_sync_interval_minutes` are set, calling `sync_library` on each
@@ -221,8 +226,7 @@ so the importer exercises actual file resolution and cover copying.
 - **Re-categorize on tag change** — done in v1.2 (`update_one` re-categorizes).
 - **Series browse view** — done in v1.3 (`GET /api/series`,
   `GET /api/series/{name}`, library "Series" view mode).
+- **Restore UI** — done in v1.4 (AC-28a: Restore action in the Deleted view).
 - **Custom columns** — generic Calibre `custom_columns` import (series shipped
   first as the 80/20).
 - OPDS feed consumption as an alternative to a local `metadata.db`.
-- **Restore UI** — a button on the Deleted view to restore pruned books (the
-  `POST /api/books/{id}/restore` endpoint exists; the UI is a follow-up).

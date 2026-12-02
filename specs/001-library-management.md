@@ -1,8 +1,8 @@
 # SPEC-001: Library Management
 
 - **Status:** Active
-- **Version:** 1.1.0
-- **Last Updated:** 2026-09-20
+- **Version:** 1.2.0
+- **Last Updated:** 2026-12-02
 - **Depends On:** SPEC-008 (File Parsers)
 
 ## Purpose
@@ -342,21 +342,11 @@ Library Management is the core feature of eLibrary Manager. It provides all capa
 **When** the user sends `POST /api/books/999/progress`
 **Then** the system returns HTTP `404`
 
-### AC-001.44: Get Library Statistics
+### AC-001.44–001.45: Removed 2026-12-02 (deprecation sweep)
 
-**Given** the library contains books
-**When** the user sends `GET /api/stats`
-**Then** the response is HTTP `200` with `{ "total_books": N, "favorite_books": N, "recent_books": N, "total_size_bytes": N }`
-**And** `total_books` matches the count of all Book rows
-**And** `favorite_books` is the count of books where `is_favorite=true`
-**And** `recent_books` is the count of books where `is_recent=true`
-**And** `total_size_bytes` is the sum of all `file_size` values
-
-### AC-001.45: Get Library Statistics Empty Library
-
-**Given** no books exist in the database
-**When** the user sends `GET /api/stats`
-**Then** the response is `{ "total_books": 0, "favorite_books": 0, "recent_books": 0, "total_size_bytes": 0 }`
+`GET /api/stats` had no client caller — the library sidebar and Reading
+Stats panel consume the purpose-built `GET /api/stats/sidebar` and
+`GET /api/stats/reading` endpoints, whose shapes differ from this one.
 
 ### AC-001.46: Duplicate Path Prevention During Scan
 
@@ -399,7 +389,7 @@ Library Management is the core feature of eLibrary Manager. It provides all capa
 | DELETE | `/api/books/{book_id}` | None | `200` `{ "message": "Book deleted successfully" }` | `404` not found |
 | POST | `/api/books/{book_id}/favorite` | None | `200` BookResponse | `404` not found |
 | POST | `/api/books/{book_id}/progress` | ProgressUpdate | `200` BookResponse | `404` not found; `422` validation |
-| GET | `/api/stats` | None | `200` LibraryStats (as dict) | - |
+| GET | `/api/stats` | — | — | **Removed 2026-12-02 (deprecation sweep)** — no client caller; use `/api/stats/sidebar` / `/api/stats/reading` |
 
 ### Data Models
 

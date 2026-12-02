@@ -1,8 +1,8 @@
 # SPEC-006: Text-to-Speech
 
 - **Status:** Active
-- **Version:** 1.2.0
-- **Last Updated:** 2026-11-01
+- **Version:** 1.3.0
+- **Last Updated:** 2026-12-02
 
 ## Purpose
 
@@ -14,20 +14,13 @@ Provides read-aloud functionality for ebook content using multiple TTS engines w
 
 ### Engine Listing
 
-#### AC-006.01: List TTS Engines
-**Given** the application is running
-**When** the user requests `GET /api/tts/engines`
-**Then** the system returns a list of 3 engines: `edgetts`, `browser`, `gtts`
-**And** each engine includes `id`, `name`, `description`, and `is_server` (boolean)
-**And** `default_engine` is `edgetts`
-**And** `fallback_order` is `[edgetts, browser, gtts]`
+#### AC-006.01–006.02: Removed 2026-12-02 (deprecation sweep)
 
-#### AC-006.02: Engine Metadata
-**Given** the engine list response
-**When** examining engine properties
-**Then** EdgeTTS has `is_server: true`, name "EdgeTTS (Neural)", description "High-quality neural voices from Microsoft Edge"
-**And** Browser has `is_server: false`, name "Browser Speech", description "Built-in browser text-to-speech"
-**And** gTTS has `is_server: true`, name "Google TTS", description "Basic text-to-speech from Google"
+`GET /api/tts/engines` had no client caller: the settings UI offers the
+engine choice directly, and voice listing goes through
+`GET /api/tts/voices?engine=...`. The engine roster and fallback order
+(edgetts → browser → gtts) remain defined in `app/routes/ai_tts.py` and
+mirrored in `tts.js`.
 
 ---
 
@@ -215,7 +208,7 @@ Provides read-aloud functionality for ebook content using multiple TTS engines w
 
 | Method | Path | Request | Response | Status Codes |
 |--------|------|---------|----------|-------------|
-| GET | `/api/tts/engines` | — | `{ engines: [...], default_engine, fallback_order }` | 200 |
+| GET | `/api/tts/engines` | — | — | **Removed 2026-12-02 (deprecation sweep)** — no client caller |
 | GET | `/api/tts/voices` | Query: `engine` (string, default: `edgetts`) | `{ engine, voices: [...], default_voice }` | 200 |
 | POST | `/api/tts/synthesize` | JSON: `{ text, voice?, rate?, pitch?, engine? }` | `audio/mpeg` binary with `X-TTS-Engine` header | 200, 400, 500 |
 

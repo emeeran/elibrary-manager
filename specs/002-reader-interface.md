@@ -1,8 +1,8 @@
 # SPEC-002: Reader Interface
 
 - **Status:** Active
-- **Version:** 1.1.0
-- **Last Updated:** 2026-11-01
+- **Version:** 1.2.0
+- **Last Updated:** 2026-12-02
 
 ## Purpose
 
@@ -137,18 +137,11 @@ The Reader Interface provides the core book-reading experience in eLibrary Manag
 **Then** the system deletes the bookmark from the database
 **And** returns HTTP 200 with `{ "message": "Bookmark deleted successfully" }`
 
-### AC-002.17: Jump to Bookmark
+### AC-002.17–002.18: Removed 2026-12-02 (deprecation sweep)
 
-**Given** a bookmark exists with id `{bookmark_id}`
-**When** the client sends `GET /api/bookmarks/{bookmark_id}/jump`
-**Then** the system returns HTTP 200 with `{ chapter_index, position_in_chapter }`
-**And** the client uses this data to navigate the reader to the bookmarked position
-
-### AC-002.18: Jump to Bookmark — Not Found
-
-**Given** no bookmark exists with `{bookmark_id}`
-**When** the client sends `GET /api/bookmarks/{bookmark_id}/jump`
-**Then** the system returns HTTP 404 with a `ResourceNotFoundError`
+`GET /api/bookmarks/{bookmark_id}/jump` had no client caller: the reader's
+bookmarks panel already holds `chapter_index` and `position_in_chapter` from
+`GET /api/books/{book_id}/bookmarks` and navigates locally.
 
 ### AC-002.19: Create Note
 
@@ -447,7 +440,6 @@ The Reader Interface provides the core book-reading experience in eLibrary Manag
 | GET | `/api/books/{book_id}/bookmarks` | — | — | `BookmarksResponse` | List all bookmarks |
 | POST | `/api/books/{book_id}/bookmarks` | `BookmarkCreate` | — | `BookmarkResponse` | Create a bookmark |
 | DELETE | `/api/bookmarks/{bookmark_id}` | — | — | `{ message }` | Delete a bookmark |
-| GET | `/api/bookmarks/{bookmark_id}/jump` | — | — | `{ chapter_index, position_in_chapter }` | Get bookmark jump data |
 | GET | `/api/books/{book_id}/notes` | — | — | `NotesResponse` | List all notes |
 | POST | `/api/books/{book_id}/notes` | `NoteCreate` | — | `NoteResponse` | Create a note |
 | DELETE | `/api/notes/{note_id}` | — | — | `{ message }` | Delete a note |

@@ -1,8 +1,8 @@
 # Spec 009: NAS Integration
 
 **Status:** Active
-**Version:** 1.0.1
-**Last Updated:** 2026-09-20
+**Version:** 1.1.0
+**Last Updated:** 2026-12-02
 
 ## Overview
 
@@ -15,8 +15,8 @@ Enable eLibrary Manager to index and read ebooks stored on a Synology NAS (or an
 1. **NAS Configuration**: Users can configure NAS connection parameters (host, share, mount path, protocol, credentials) via the Settings UI.
 2. **Unified Library Scan**: A single scan action indexes both local and NAS books. NAS books are tagged with `storage_type="nas"`.
 3. **Transparent File Access**: NAS-sourced books are accessed via the local mount point. No parser changes are required.
-4. **Connection Health Monitoring**: A background task monitors NAS mount availability every 60 seconds. Health status is exposed via API.
-5. **Offline Cache**: NAS books are automatically cached locally when first opened. Users can pre-cache books for offline access via a "Make Available Offline" action.
+4. **Connection Health Monitoring**: A background task monitors NAS mount availability every 60 seconds. Health status is surfaced via the `/api/health` readiness probe.
+5. **Offline Cache**: NAS books are automatically cached locally when first opened (transparent, via `nas_cache.py`).
 6. **Graceful Degradation**: When NAS is offline, cached books remain readable. Uncached NAS books display a clear error message.
 7. **Credential Security**: NAS passwords are encrypted at rest using Fernet symmetric encryption. Passwords are never returned in API responses.
 
@@ -30,10 +30,10 @@ Enable eLibrary Manager to index and read ebooks stored on a Synology NAS (or an
 
 | Method | Path | Description |
 |--------|------|-------------|
-| GET | `/api/settings/nas-health` | Current NAS mount health status |
+| GET | `/api/settings/nas-health` | **Removed 2026-12-02 (deprecation sweep)** — no client caller; the settings UI uses `POST /api/settings/test-nas`, health monitoring reports via `/api/health` |
 | POST | `/api/settings/test-nas` | On-demand NAS connectivity test |
-| POST | `/api/books/{id}/cache` | Pre-cache a book for offline access |
-| DELETE | `/api/books/{id}/cache` | Remove a book from offline cache |
+| POST | `/api/books/{id}/cache` | **Removed 2026-12-02 (deprecation sweep)** — no client caller; books are cached transparently on first open |
+| DELETE | `/api/books/{id}/cache` | **Removed 2026-12-02 (deprecation sweep)** — no client caller |
 | GET | `/api/library/cache-status` | **Removed 2026-09-21 (ponytail audit)** — no client caller; offline cache served by `nas_cache.py` directly |
 
 ## Acceptance Criteria

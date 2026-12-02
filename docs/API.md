@@ -79,13 +79,6 @@ Session auth is enabled on the API. Login issues an HMAC-signed cookie.
 ### `POST /api/auth/logout`
 
 Invalidate the current session (bumps the session epoch).
-
-### `GET /api/auth/status`
-
-Return whether the current session is authenticated.
-
----
-
 ## Library Management
 
 ### `POST /api/library/scan`
@@ -265,44 +258,7 @@ Toggle the favorite status of a book.
 | `POST /api/books/{book_id}/enrich` | AI/metadata enrichment of book metadata |
 | `POST /api/books/{book_id}/cache` / `DELETE .../cache` | Warm/evict the chapter cache |
 | `GET /api/books/series`, `GET /api/series`, `GET /api/series/{name}` | Series listing and detail |
-
-### `GET /api/stats`
-
-Get library statistics.
-
-**Response:** `200 OK`
-
-```json
-{
-  "total_books": 42,
-  "total_authors": 28,
-  "formats": {"epub": 30, "pdf": 10, "mobi": 2},
-  "favorites": 5,
-  "categories": 8,
-  "total_size_mb": 512.4
-}
-```
-
----
-
 ## Reader
-
-### `GET /api/books/{book_id}/chapters`
-
-Get all chapter titles/metadata for a book.
-
-**Response:** `200 OK`
-
-```json
-{
-  "chapters": [
-    {"index": 0, "title": "Chapter 1: Introduction"},
-    {"index": 1, "title": "Chapter 2: Getting Started"}
-  ],
-  "total": 12
-}
-```
-
 ### `GET /api/books/{book_id}/chapter/{chapter_index}`
 
 Get the content of a specific chapter. For EPUB/MOBI returns HTML content; for PDF returns page image data.
@@ -494,42 +450,7 @@ List all configured AI providers and their status.
   ]
 }
 ```
-
-### `GET /api/ai/providers/active`
-
-Get the currently active AI provider.
-
-### `POST /api/ai/providers/switch`
-
-Switch the active AI provider.
-
-**Request Body:**
-
-```json
-{
-  "provider": "ollama_local"
-}
-```
-
----
-
 ## Text-to-Speech
-
-### `GET /api/tts/engines`
-
-List available TTS engines.
-
-**Response:** `200 OK`
-
-```json
-{
-  "engines": [
-    {"id": "edge_tts", "name": "EdgeTTS (Neural)", "default": true},
-    {"id": "gtts", "name": "Google TTS", "default": false}
-  ]
-}
-```
-
 ### `GET /api/tts/voices`
 
 List available voices for a given engine.
@@ -610,11 +531,6 @@ Test the connection to an AI provider.
   "latency_ms": 342
 }
 ```
-
-### `GET /api/settings/nas-health`
-
-Check NAS storage health status.
-
 ### `POST /api/settings/test-nas`
 
 Test NAS connection.
@@ -664,11 +580,6 @@ Assign categories to a book.
 ### `DELETE /api/books/{book_id}/categories/{category_id}`
 
 Remove a category from a book.
-
-### `POST /api/books/{book_id}/auto-categorize`
-
-Auto-categorize a single book (hybrid rule-based + AI).
-
 ### `GET /api/library/auto-categorize-stream`
 
 Stream bulk auto-categorization progress via SSE.
@@ -707,11 +618,6 @@ Admin action: reveal all hidden books (bulk reset).
 ---
 
 ## Stats
-
-### `GET /api/stats`
-
-Library-wide statistics (totals, formats, favorites, categories, size).
-
 ### `GET /api/stats/sidebar`
 
 Lightweight counts for the sidebar badges.

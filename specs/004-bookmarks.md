@@ -1,8 +1,8 @@
 # SPEC-004: Bookmarks
 
 - **Status:** Active
-- **Version:** 1.1.1
-- **Last Updated:** 2026-09-20
+- **Version:** 1.2.0
+- **Last Updated:** 2026-12-02
 
 ## Purpose
 
@@ -99,7 +99,7 @@ Bookmarks allow readers to save and return to specific locations within a book. 
 **When** the client sends `DELETE /api/bookmarks/{bookmark_id}`
 **Then** the system deletes the bookmark row from the database
 **And** returns HTTP 200 with `{ "message": "Bookmark deleted successfully" }`
-**And** a subsequent `GET /api/bookmarks/{bookmark_id}/jump` returns HTTP 404
+**And** a subsequent `GET /api/books/{book_id}/bookmarks` no longer lists it
 
 ### AC-004.13: Delete Bookmark — Idempotent Behavior
 
@@ -108,18 +108,10 @@ Bookmarks allow readers to save and return to specific locations within a book. 
 **Then** the system returns HTTP 200 with `{ "message": "Bookmark deleted successfully" }`
 **And** the delete statement matches zero rows without raising an error
 
-### AC-004.14: Jump to Bookmark
+### AC-004.14–004.15: Removed 2026-12-02 (deprecation sweep)
 
-**Given** a bookmark exists with id `{bookmark_id}`, `chapter_index` = 5, `position_in_chapter` = 1234
-**When** the client sends `GET /api/bookmarks/{bookmark_id}/jump`
-**Then** the system returns HTTP 200 with `{ "chapter_index": 5, "position_in_chapter": 1234 }`
-
-### AC-004.15: Jump to Bookmark — Not Found
-
-**Given** no bookmark exists with id `{bookmark_id}`
-**When** the client sends `GET /api/bookmarks/{bookmark_id}/jump`
-**Then** the system raises a `ResourceNotFoundError`
-**And** the global exception handler returns HTTP 404 with `{ "error": "ResourceNotFoundError", "message": "Bookmark {bookmark_id} not found" }`
+`GET /api/bookmarks/{bookmark_id}/jump` had no client caller — the reader
+navigates from the bookmark data it already lists (see spec 002).
 
 ### AC-004.16: Delete Bookmark Does Not Affect Other Bookmarks
 
@@ -165,7 +157,6 @@ Bookmarks allow readers to save and return to specific locations within a book. 
 | GET | `/api/books/{book_id}/bookmarks` | — | `BookmarksResponse` | 200 |
 | POST | `/api/books/{book_id}/bookmarks` | `BookmarkCreate` | `BookmarkResponse` | 200, 422 |
 | DELETE | `/api/bookmarks/{bookmark_id}` | — | `{ message }` | 200 |
-| GET | `/api/bookmarks/{bookmark_id}/jump` | — | `{ chapter_index, position_in_chapter }` | 200, 404 |
 
 ### Data Models
 
