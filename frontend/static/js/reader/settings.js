@@ -98,12 +98,18 @@ function applyPreferences() {
   const savedLayout = localStorage.getItem("reader-page-layout") || "single";
   setPageLayout(savedLayout);
 
-  const savedFontSize =
+  let savedFontSize =
     parseInt(localStorage.getItem("reader-font-size")) || 15;
+  savedFontSize = Math.max(12, Math.min(28, savedFontSize));
   IcecreamReader.fontSize = savedFontSize;
   setFontSize(savedFontSize);
 
-  const savedZoom = parseInt(localStorage.getItem("reader-zoom")) || 100;
+  let savedZoom = parseInt(localStorage.getItem("reader-zoom")) || 100;
+  if (savedZoom < 50 || savedZoom > 200) {
+    // Heal values written by older settings pages (font px stored as zoom %).
+    savedZoom = 100;
+    localStorage.setItem("reader-zoom", "100");
+  }
   setZoom(savedZoom);
 
   const savedSpeed = parseFloat(localStorage.getItem("tts-speed")) || 1.0;

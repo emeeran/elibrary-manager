@@ -175,6 +175,12 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         settings_repo = SettingsRepository(db_session)
         all_settings = await settings_repo.get_all()
 
+    # An explicit library path saved from the Settings UI takes precedence over
+    # the LIBRARY_PATH env default, so scans use what the operator selected.
+    library_path_setting = all_settings.get("library_path", "")
+    if library_path_setting:
+        config.library_path = os.path.abspath(library_path_setting)
+
     nas_enabled_env = config.nas_enabled and config.nas_mount_path
     nas_enabled_db = all_settings.get("nas_enabled", "").lower() in ("true", "1", "yes")
     nas_mount_db = all_settings.get("nas_mount_path", "")

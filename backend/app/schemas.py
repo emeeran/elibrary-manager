@@ -3,7 +3,7 @@
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 if TYPE_CHECKING:
     from app.models import Book
@@ -310,6 +310,7 @@ class TOCItem(BaseModel):
     index: int = Field(..., description="Chapter index")
     title: str = Field(..., description="Chapter title")
     level: int = Field(1, ge=1, description="Nesting level (1 for top-level)")
+    href: str = Field("", description="Source href (may include a #fragment)")
     children: list["TOCItem"] = Field(default_factory=list, description="Child chapters")
 
     model_config = {"from_attributes": True}
@@ -383,6 +384,21 @@ class SettingsCreate(BaseModel):
     calibre_auto_sync_interval_minutes: int | None = Field(
         None, ge=0, description="Auto-sync interval in minutes (0 = off)"
     )
+
+    @field_validator(
+        "page_layout",
+        "page_turn_animation",
+        "text_align",
+        "ai_provider",
+        "summary_length",
+        mode="before",
+    )
+    @classmethod
+    def blank_choice_to_none(cls, v: object) -> object:
+        """Treat an empty <select> value as unset instead of invalid."""
+        if isinstance(v, str) and not v.strip():
+            return None
+        return v
 
 
 class SettingsResponse(BaseModel):

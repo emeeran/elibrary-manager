@@ -73,7 +73,10 @@ _SANITIZATION_TAGS = {
     "figcaption",
 }
 _SANITIZATION_ATTRIBUTES = {
-    "a": {"href", "title"},
+    # Keep in-document anchor targets so EPUB links like text.xhtml#chap-1
+    # can scroll instead of navigating away from the reader.
+    "*": {"id"},
+    "a": {"href", "title", "id", "name"},
     "img": {"src", "alt", "loading", "width", "height"},
     "td": {"colspan", "rowspan"},
     "th": {"colspan", "rowspan"},

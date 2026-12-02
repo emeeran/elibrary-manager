@@ -24,6 +24,9 @@ PKG_DEPENDS="python${TARGET_PY}, libgl1, libglib2.0-0, xdg-utils"
 # then runs the service as that user with ProtectHome off. Default is the
 # sandboxed 'elibrary' system user.
 RUN_USER="${ELIBRARY_RUN_USER:-elibrary}"
+# Optional library directory for personal installs (e.g. books under $HOME).
+# Defaults to the unit's /var/lib/elibrary-manager/library when empty.
+LIBRARY_PATH_OVERRIDE="${ELIBRARY_LIBRARY_PATH:-}"
 PKG_SECTION="web"
 PKG_PRIORITY="optional"
 
@@ -125,7 +128,7 @@ else
         "pymupdf>=1.24.0" \
         "pymobi>=0.1.3" \
         "gtts>=2.5.0" \
-        "edge-tts>=6.1.0" \
+        "edge-tts>=7.3.0" \
         "cryptography>=42.0.0" \
         "bcrypt>=4.0.0" \
         "nh3>=0.3.5" \
@@ -210,6 +213,16 @@ cp "$SCRIPT_DIR/postrm" "$PKG_DIR/DEBIAN/postrm"
 
 # Service
 cp "$SCRIPT_DIR/elibrary-manager.service" "$PKG_DIR/usr/lib/systemd/system/"
+
+# Point the packaged service at a specific library directory when requested.
+if [ -n "$LIBRARY_PATH_OVERRIDE" ]; then
+    sed -i "s|^Environment=LIBRARY_PATH=.*|Environment=LIBRARY_PATH=${LIBRARY_PATH_OVERRIDE}|" \
+        "$PKG_DIR/usr/lib/systemd/system/elibrary-manager.service"
+    # ProtectSystem=strict makes /home read-only; allow writes for uploads and
+    # OPDS downloads ("-" keeps missing dirs non-fatal at service start).
+    sed -i "s|^ReadWritePaths=.*|& -${LIBRARY_PATH_OVERRIDE} -$(dirname "$LIBRARY_PATH_OVERRIDE")/uploads|" \
+        "$PKG_DIR/usr/lib/systemd/system/elibrary-manager.service"
+fi
 
 # Port-aware launcher (reads ELIBRARY_PORT from config.env)
 cp "$SCRIPT_DIR/run-server.sh" "$INSTALL_ROOT/run-server.sh"

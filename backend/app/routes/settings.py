@@ -198,6 +198,13 @@ async def save_settings(
 
     data = settings.model_dump(exclude_none=True)
 
+    # The library path drives the scanner and path-safety checks, which read the
+    # cached config singleton. Normalize and apply it here so a save takes
+    # effect immediately; it is re-applied from the DB on startup.
+    if data.get("library_path"):
+        data["library_path"] = os.path.abspath(data["library_path"])
+        get_config().library_path = data["library_path"]
+
     # Handle AI API key separately — store in env for runtime, but don't persist to DB
     if settings.ai_api_key:
         _apply_ai_credentials(settings.ai_provider, settings.ai_api_key)

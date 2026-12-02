@@ -161,6 +161,12 @@ if command -v gtk-update-icon-cache > /dev/null 2>&1; then
     gtk-update-icon-cache -q /usr/share/icons/hicolor 2>/dev/null || true
 fi
 
+# Report the library directory the installed unit actually uses (personal
+# builds may override the /var/lib default).
+LIBRARY_DIR=$(grep -E '^Environment=LIBRARY_PATH=' /usr/lib/systemd/system/elibrary-manager.service 2>/dev/null \
+    | head -1 | sed -E 's/^Environment=LIBRARY_PATH=//')
+LIBRARY_DIR=${LIBRARY_DIR:-/var/lib/elibrary-manager/library}
+
 echo ""
 echo "=== eLibrary Manager installed successfully ==="
 echo ""
@@ -172,7 +178,8 @@ if [ -n "${GENERATED_ADMIN_PASS:-}" ]; then
     echo ""
 fi
 echo "Next steps:"
-echo "  Add ebooks:        cp ~/Books/*.epub /var/lib/elibrary-manager/library/"
+echo "  Library path:      ${LIBRARY_DIR}"
+echo "  Add ebooks:        cp ~/Books/*.epub ${LIBRARY_DIR}/"
 echo "  Open in browser:   http://localhost:${CHOSEN_PORT:-8000}"
 echo "  Check status:      systemctl status elibrary-manager"
 echo "  View logs:         journalctl -u elibrary-manager -f"

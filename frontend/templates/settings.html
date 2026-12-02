@@ -10,7 +10,7 @@
         document.documentElement.dataset.theme =
             localStorage.getItem("dawnstar_theme") || "day";
     </script>
-    <link rel="stylesheet" href="/static/css/main.css?v=24">
+    <link rel="stylesheet" href="/static/css/main.css?v=26">
     <link rel="icon" href="/static/images/dawnstar-mark.png" type="image/png"/>
 </head>
 <body>
@@ -254,8 +254,8 @@
                                 <div class="setting-description">Base font size for reading</div>
                             </div>
                             <div class="setting-control">
-                                <input type="range" id="font-size" class="settings-slider" min="50" max="200" value="100" oninput="updateFontSizeDisplay(this.value)">
-                                <span class="slider-value" id="font-size-display">100%</span>
+                                <input type="range" id="font-size" class="settings-slider" min="12" max="28" value="15" oninput="updateFontSizeDisplay(this.value)">
+                                <span class="slider-value" id="font-size-display">15px</span>
                             </div>
                         </div>
 
@@ -342,19 +342,19 @@
                     <div class="settings-group">
                         <h3 class="group-title">Theme</h3>
                         <div class="theme-options">
-                            <div class="theme-option" data-theme="day" onclick="selectTheme('day')">
+                            <div class="theme-option" data-theme="day" onclick="selectTheme('day', true)">
                                 <div class="theme-preview day">
                                     <span class="theme-letter">Aa</span>
                                 </div>
                                 <span class="theme-name">Day</span>
                             </div>
-                            <div class="theme-option" data-theme="sepia" onclick="selectTheme('sepia')">
+                            <div class="theme-option" data-theme="sepia" onclick="selectTheme('sepia', true)">
                                 <div class="theme-preview sepia">
                                     <span class="theme-letter">Aa</span>
                                 </div>
                                 <span class="theme-name">Sepia</span>
                             </div>
-                            <div class="theme-option" data-theme="night" onclick="selectTheme('night')">
+                            <div class="theme-option" data-theme="night" onclick="selectTheme('night', true)">
                                 <div class="theme-preview night">
                                     <span class="theme-letter">Aa</span>
                                 </div>
@@ -585,6 +585,7 @@
                             </div>
                             <div class="setting-control">
                                 <select id="ai-provider" class="settings-select" onchange="updateAIProviderSettings()">
+                                    <option value="auto">Auto (recommended)</option>
                                     <option value="google">Google Gemini</option>
                                     <option value="ollama">Ollama (Local)</option>
                                 </select>
@@ -892,6 +893,6 @@
     <script src="/static/js/lib/dom.js?v=2"></script>
     <script src="/static/js/lib/api.js?v=2"></script>
     <script src="/static/js/lib/notify.js"></script>
-    <script src="/static/js/settings.js?v=5"></script>
+    <script src="/static/js/settings.js?v=7"></script>
 </body>
 </html>

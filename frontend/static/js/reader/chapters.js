@@ -25,14 +25,43 @@ async function loadTableOfContents(bookId) {
 
     if (data.items && data.items.length > 0) {
       IcecreamReader.chapters = data.items;
+      IcecreamReader.chapterHrefMap = buildChapterHrefMap(data.items);
       renderTableOfContentsWithSections(data.items);
     } else {
+      IcecreamReader.chapterHrefMap = {};
       generateChapterList(data.total_chapters);
     }
   } catch (error) {
     console.error("Failed to load TOC:", error);
     generateChapterList(IcecreamReader.totalChapters || 10);
   }
+}
+
+/**
+ * Build a file → chapter-index map from TOC hrefs. Single-file EPUBs put
+ * every section in one XHTML file, so only the #fragment differs.
+ */
+function buildChapterHrefMap(items) {
+  const map = {};
+  for (const item of items || []) {
+    if (!item.href) continue;
+    const file = normalizeHrefFile(item.href);
+    if (!file) continue;
+    if (!(file in map)) map[file] = item.index;
+    const base = file.split("/").pop();
+    if (base && !(base in map)) map[base] = item.index;
+  }
+  return map;
+}
+
+function normalizeHrefFile(href) {
+  let value = String(href || "");
+  try {
+    value = decodeURIComponent(value);
+  } catch {
+    // Leave malformed percent-encoding as-is.
+  }
+  return value.split("#")[0].replace(/^\.?\//, "").toLowerCase();
 }
 
 /**
@@ -62,6 +91,8 @@ function renderTableOfContentsWithSections(items) {
     const pageLabel = pageStartsByChapterIdx[chIdx]
       ? `p.${pageStartsByChapterIdx[chIdx]}`
       : "";
+    const anchor = (item.href || "").split("#")[1] || "";
+    const anchorAttr = anchor ? ` data-anchor="${escapeAttr(anchor)}"` : "";
 
     // Check if this is a section header (Part, Chapter, etc.)
     if (
@@ -77,7 +108,7 @@ function renderTableOfContentsWithSections(items) {
                 <div class="ic-toc-section" id="${sectionId}">
                     <div class="ic-toc-section-header ${isActive ? "active" : ""}" data-index="${chIdx}">
                         <span class="ic-chapter-number">${chIdx + 1}.</span>
-                        <span class="ic-toc-section-title" onclick="goToChapter(${chIdx})">${escapeHtml(item.title || `Section ${chIdx + 1}`)}</span>
+                        <span class="ic-toc-section-title"${anchorAttr} onclick="jumpToTOCItem(${chIdx}, this)">${escapeHtml(item.title || `Section ${chIdx + 1}`)}</span>
                         <span class="ic-chapter-page">${pageLabel}</span>
                         <svg class="ic-chevron" width="10" height="10" viewBox="0 0 24 24" fill="currentColor" onclick="toggleTOCSection('${sectionId}')">
                             <path d="M7 10l5 5 5-5z"/>
@@ -95,8 +126,8 @@ function renderTableOfContentsWithSections(items) {
       html += `
                 <div class="ic-chapter-item ${isActive ? "active" : ""}"
                      id="toc-item-${chIdx}"
-                     data-index="${chIdx}"
-                     onclick="goToChapter(${chIdx})"
+                     data-index="${chIdx}"${anchorAttr}
+                     onclick="jumpToTOCItem(${chIdx}, this)"
                      ${indent}>
                     <span class="ic-chapter-number">${chIdx + 1}.</span>
                     <span class="ic-chapter-name">${escapeHtml(item.title || "Chapter " + (chIdx + 1))}</span>
@@ -349,6 +380,12 @@ function renderChapterData(
     }
   }
 
+  const pendingAnchor = IcecreamReader.pendingAnchor;
+  IcecreamReader.pendingAnchor = null;
+  if (pendingAnchor) {
+    requestAnimationFrame(() => scrollToChapterAnchor(pendingAnchor));
+  }
+
   updateScrollProgress();
 }
 
@@ -552,16 +589,103 @@ function formatInlineText(text) {
 }
 
 /**
- * Go to specific chapter
+ * TOC item click: jump to the chapter, then to its in-document anchor.
  */
-function goToChapter(index) {
+function jumpToTOCItem(index, el) {
+  goToChapter(index, el?.dataset?.anchor || "");
+}
+
+/**
+ * Go to specific chapter, optionally scrolling to an anchor within it.
+ */
+function goToChapter(index, anchor) {
   if (
     index >= 0 &&
     (IcecreamReader.totalChapters <= 0 || index < IcecreamReader.totalChapters)
   ) {
+    if (
+      anchor &&
+      index === IcecreamReader.currentChapter &&
+      scrollToChapterAnchor(anchor)
+    ) {
+      return;
+    }
+    IcecreamReader.pendingAnchor = anchor || null;
     loadChapter(index);
   }
 }
+
+/**
+ * Scroll to an id/name anchor inside the rendered chapter content.
+ */
+function scrollToChapterAnchor(anchor) {
+  if (!anchor) return false;
+  const content = document.getElementById("ic-chapter-text");
+  if (!content) return false;
+
+  let el = null;
+  try {
+    el =
+      content.querySelector(`[id="${CSS.escape(anchor)}"]`) ||
+      content.querySelector(`[name="${CSS.escape(anchor)}"]`);
+  } catch {
+    el = document.getElementById(anchor);
+  }
+  if (!el) return false;
+
+  el.scrollIntoView({ behavior: "smooth", block: "start" });
+  return true;
+}
+
+/**
+ * Intercept EPUB-internal links so they never navigate to /reader/<file>.
+ * Same-document links scroll to their anchor; cross-file links load the
+ * matching chapter via the TOC href map.
+ */
+function handleReaderLinkClick(event) {
+  const content = document.getElementById("ic-chapter-text");
+  if (!content) return;
+  const link = event.target.closest("a[href]");
+  if (!link || !content.contains(link)) return;
+
+  const href = link.getAttribute("href") || "";
+  if (!href || /^javascript:/i.test(href)) return;
+  if (/^(https?:|mailto:|tel:)/i.test(href)) {
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    return;
+  }
+
+  event.preventDefault();
+
+  const hashAt = href.indexOf("#");
+  const rawFile = hashAt >= 0 ? href.slice(0, hashAt) : href;
+  const anchor = hashAt >= 0 ? href.slice(hashAt + 1) : "";
+  const file = normalizeHrefFile(rawFile);
+  const map = IcecreamReader.chapterHrefMap || {};
+  const index = file ? (map[file] ?? map[file.split("/").pop()]) : undefined;
+
+  if (anchor && (index === undefined || index === IcecreamReader.currentChapter)) {
+    if (scrollToChapterAnchor(anchor)) return;
+    showNotification("Linked section isn't available in this reader.", "info");
+    return;
+  }
+
+  if (index !== undefined) {
+    if (index !== IcecreamReader.currentChapter) {
+      IcecreamReader.pendingAnchor = anchor || null;
+      loadChapter(index);
+    }
+    return;
+  }
+
+  showNotification("Linked section isn't available in this reader.", "info");
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  const content = document.getElementById("ic-chapter-text");
+  if (content) content.addEventListener("click", handleReaderLinkClick);
+});
 
 /**
  * Update reading progress with real page numbers

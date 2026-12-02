@@ -6,6 +6,7 @@ from contextlib import asynccontextmanager
 from typing import Any
 
 from fastapi import HTTPException
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import (
     AsyncEngine,
     AsyncSession,
@@ -112,15 +113,19 @@ class DatabaseManager:
         try:
             yield session
             await session.commit()
-        except DawnstarError:
+        except (DawnstarError, HTTPException):
             await session.rollback()
             raise
-        except HTTPException:
-            raise
-        except Exception as e:
+        except SQLAlchemyError as e:
             await session.rollback()
             logger.exception("Database session error: %s", e)
             raise DatabaseError("Database operation failed", {"error": str(e)}) from e
+        except Exception:
+            # Non-database errors (e.g. request validation) must keep their
+            # original type so FastAPI can return a real 422 instead of a
+            # generic 400 "Request Failed".
+            await session.rollback()
+            raise
         finally:
             await session.close()
 

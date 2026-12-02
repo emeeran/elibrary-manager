@@ -586,8 +586,14 @@ class EPUBParser:
                 elif hasattr(item, "title"):
                     spine_idx = resolve_href(item)
                     if spine_idx is not None:
+                        raw_href = (getattr(item, "href", "") or "").lstrip("./")
                         toc_items.append(
-                            {"index": spine_idx, "title": item.title or "Untitled", "level": level}
+                            {
+                                "index": spine_idx,
+                                "title": item.title or "Untitled",
+                                "level": level,
+                                "href": raw_href,
+                            }
                         )
 
                     if hasattr(item, "children") and item.children:
@@ -602,7 +608,7 @@ class EPUBParser:
             if not toc_items:
                 chapters = await self.get_chapters(epub_path)
                 toc_items = [
-                    {"index": i, "title": title, "level": 1}
+                    {"index": i, "title": title, "level": 1, "href": ""}
                     for i, (_, title, _) in enumerate(chapters)
                 ]
 

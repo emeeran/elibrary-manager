@@ -129,6 +129,15 @@ function applySettingsToUI(settings) {
 
     if (element.type === "checkbox") {
       element.checked = settings[key];
+    } else if (element.tagName === "SELECT" && settings[key] != null) {
+      // Keep the server value even when it is not one of the select's built-in
+      // options (e.g. ai_provider="auto"); otherwise the browser resets the
+      // value to "", which then fails API validation on save.
+      const value = String(settings[key]);
+      if (!Array.from(element.options).some((o) => o.value === value)) {
+        element.add(new Option(value, value));
+      }
+      element.value = value;
     } else {
       element.value = settings[key];
     }
@@ -169,12 +178,12 @@ async function saveSettings(event) {
     text_align: document.getElementById("text-align").value,
     font_size: parseInt(document.getElementById("font-size").value),
     font_family: document.getElementById("font-family").value,
-    line_height: document.getElementById("line-height").value,
+    line_height: document.getElementById("line-height").value || "1.8",
     theme:
       document.querySelector(".theme-option.selected")?.dataset.theme || "day",
-    tts_speed: document.getElementById("tts-speed").value,
+    tts_speed: document.getElementById("tts-speed").value || "1.0",
     tts_pitch: parseFloat(document.getElementById("tts-pitch").value),
-    ai_provider: document.getElementById("ai-provider").value,
+    ai_provider: document.getElementById("ai-provider").value || "auto",
     ai_api_key: document.getElementById("ai-api-key").value,
     ollama_url: document.getElementById("ollama-url").value,
     auto_flip: document.getElementById("auto-flip").checked,
@@ -198,7 +207,10 @@ async function saveSettings(event) {
 
   // Also save individual settings for use in other pages
   localStorage.setItem("reader-theme", settings.theme);
-  localStorage.setItem("reader-zoom", settings.font_size.toString());
+  localStorage.setItem("reader-font-size", settings.font_size.toString());
+  // The Appearance picker is the app-wide theme, not just the reader's.
+  localStorage.setItem("dawnstar_theme", settings.theme);
+  document.documentElement.setAttribute("data-theme", settings.theme);
 
   // Save to server
   try {
@@ -266,7 +278,8 @@ function resetSettings() {
   document.getElementById("watch-changes").checked = false;
   document.getElementById("page-layout").value = "single";
   document.getElementById("text-align").value = "justify";
-  document.getElementById("font-size").value = 100;
+  document.getElementById("font-size").value = 15;
+  updateFontSizeDisplay(15);
   document.getElementById("font-family").value = "georgia";
   document.getElementById("line-height").value = "1.8";
   document.getElementById("tts-speed").value = "1.0";
@@ -590,23 +603,26 @@ function initializeThemeSelection() {
 /**
  * Select a theme
  */
-function selectTheme(theme) {
-  // Swatch highlight only: the page chrome follows dawnstar_theme (pre-paint
-  // inline script + theme.js). Applying the reader theme here would flip the
-  // shell after paint whenever the two themes differ.
+function selectTheme(theme, applyTheme = false) {
   document.querySelectorAll(".theme-option").forEach((option) => {
     option.classList.remove("selected");
     if (option.dataset.theme === theme) {
       option.classList.add("selected");
     }
   });
+
+  if (applyTheme) {
+    // Apply to the app shell immediately and persist for the next page load.
+    document.documentElement.setAttribute("data-theme", theme);
+    localStorage.setItem("dawnstar_theme", theme);
+  }
 }
 
 /**
  * Update font size display
  */
 function updateFontSizeDisplay(value) {
-  document.getElementById("font-size-display").textContent = `${value}%`;
+  document.getElementById("font-size-display").textContent = `${value}px`;
 }
 
 /**
