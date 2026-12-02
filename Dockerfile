@@ -43,6 +43,12 @@ COPY --from=builder --chown=dawnstar:dawnstar /app/.venv /app/.venv
 COPY --from=builder --chown=dawnstar:dawnstar /app/backend /app/backend
 COPY --from=builder --chown=dawnstar:dawnstar /app/frontend /app/frontend
 
+# Startup migrations (see the lifespan in app.main) need the Alembic config
+# and revision scripts, which live at the repo root — they were never part
+# of the image before, so no container could pass the boot check.
+COPY alembic.ini ./
+COPY alembic/ ./alembic/
+
 # Create data directories and the entrypoint script that fixes volume
 # permissions at runtime. A quoted heredoc copies the script verbatim —
 # the previous printf form escaped "$@" as "$$@", which the entrypoint
