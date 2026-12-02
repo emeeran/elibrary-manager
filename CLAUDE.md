@@ -67,9 +67,10 @@ eLibrary-Manager/
 - Tailwind-inspired utility CSS (no build step currently)
 - Vanilla JavaScript (ES2015+) — modularized into `static/js/reader/*.js`
   (state, chapters, panels, settings, search, annotations, summary, tts-bridge,
-  autoscroll, ui, init, globals) and `static/js/library/*.js` (state, ui, data,
+  autoscroll, ui, init, globals), `static/js/library/*.js` (state, ui, data,
   grid, filters, series, book-actions, modals, scan, categories, directories,
-  hidden, selection, stats, init); `tts.js` remains a monolith
+  hidden, selection, stats, init), and `static/js/tts/*.js` (state, engines,
+  voices, control, highlight, settings, init)
   (see *Frontend modernization roadmap* below)
 
 **Processing:**
@@ -191,11 +192,11 @@ incremental plan (tracked in `docs/frontend-modernization.md`):
    `init.js`, `globals.js`. **DONE** (classic-script split preserving the
    inline-handler contract; see `docs/frontend-modernization.md`).
 4. Add Vitest unit tests for extracted modules.
-5. Adopt the same pattern for `library.js` and `tts.js`. **library.js DONE
-   2026-12-02** — lossless split into 15 modules under `static/js/library/`
-   (state, ui, data, grid, filters, series, book-actions, modals, scan,
-   categories, directories, hidden, selection, stats, init); `tts.js`
-   pending.
+5. Adopt the same pattern for `library.js` and `tts.js`. **DONE 2026-12-02** —
+   `static/js/library/` (15 modules) and `static/js/tts/` (7 modules; the
+   whole-file IIFE dropped in favour of per-file `"use strict"`, `window.tts`
+   API still assigned in `tts/init.js`), both lossless AST-exact splits,
+   live-verified.
 
 ## Reference Implementation
 
@@ -241,12 +242,12 @@ The PRD (`trash2review/Gemini-Dawnstar eBook Manager PRD.md`, parked reference m
 ## 4. JAVASCRIPT/TYPESCRIPT RULES (Frontend)
 
 > **Current reality:** the frontend is **vanilla JS + Jinja2 templates** (no
-> React/Next.js). The reader has been split into focused modules under
-> `frontend/static/js/reader/` (~3.4k LOC decomposed), and the library page
-> into `frontend/static/js/library/` (15 modules, ~3.5k LOC decomposed).
-> `tts.js` (~1.2k LOC) remains the last monolith. New work should
-> extract focused ES modules and migrate toward a small bundler (see the
-> *Frontend modernization roadmap* in `docs/`).
+> React/Next.js). All three former monoliths are decomposed: the reader into
+> `frontend/static/js/reader/` (~3.4k LOC, 12 files), the library page into
+> `frontend/static/js/library/` (15 modules, ~3.5k LOC), and the TTS engine
+> into `frontend/static/js/tts/` (7 modules, ~1.3k LOC). New work should
+> continue extracting focused modules and migrate toward a small bundler
+> (see the *Frontend modernization roadmap* in `docs/`).
 
 * **Style:** ES2015+ (arrow functions, `const`/`let`, template literals, `async/await`).
 * **State:** keep the existing `const XReader = { ... }` module-object pattern; prefer named ES module exports for new code.

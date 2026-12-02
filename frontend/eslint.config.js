@@ -49,23 +49,29 @@ export default [
     },
   },
   {
-    // Library modules are a classic-script split of the old monolith. The
-    // shared state lives as top-level `let` bindings in state.js and is
-    // reassigned from sibling files, which per-file linting cannot see —
-    // so prefer-const produces false positives on those bindings.
-    files: ["static/js/library/**/*.js"],
+    // Library and TTS modules are classic-script splits of the old monoliths.
+    // The shared state lives as top-level `let` bindings that sibling files
+    // reassign, which per-file linting cannot see — so prefer-const produces
+    // false positives on those bindings.
+    files: ["static/js/library/**/*.js", "static/js/tts/**/*.js"],
     rules: {
       "prefer-const": "off",
     },
   },
   {
-    // Reader and library modules are classic-script splits: they share one
-    // global scope by design (functions in one file are called from siblings
-    // and from inline onclick handlers), so no-undef cannot work until phase 6
-    // converts them to ES modules with real imports.
+    // Reader, library and TTS modules are classic-script splits: they share
+    // one global scope by design (functions in one file are called from
+    // siblings, from inline onclick handlers, and — for the TTS — through
+    // the explicit window.* exports in tts/init.js), so no-undef cannot work
+    // until phase 6 converts them to ES modules with real imports.
     // opds.js follows the same pattern against the library modules' globals
     // (escapeHtml, loadBooks, openModal).
-    files: ["static/js/reader/**/*.js", "static/js/library/**/*.js", "static/js/opds.js"],
+    files: [
+      "static/js/reader/**/*.js",
+      "static/js/library/**/*.js",
+      "static/js/tts/**/*.js",
+      "static/js/opds.js",
+    ],
     rules: {
       "no-undef": "off",
     },

@@ -721,7 +721,15 @@
     <script src="/static/js/lib/api.js?v=1"></script>
     <script src="/static/js/lib/storage.js?v=1"></script>
     <script src="/static/js/lib/notify.js?v=2"></script>
-    <script src="/static/js/tts.js?v=3"></script>
+    <!-- TTS modules (classic-script split of the old whole-file-IIFE tts.js;
+         order matters: state first, init last). -->
+    <script src="/static/js/tts/state.js?v=1"></script>
+    <script src="/static/js/tts/engines.js?v=1"></script>
+    <script src="/static/js/tts/voices.js?v=1"></script>
+    <script src="/static/js/tts/control.js?v=1"></script>
+    <script src="/static/js/tts/highlight.js?v=1"></script>
+    <script src="/static/js/tts/settings.js?v=1"></script>
+    <script src="/static/js/tts/init.js?v=2"></script>
     <script src="/static/js/reader/state.js?v=43"></script>
     <script src="/static/js/reader/ui.js?v=42"></script>
     <script src="/static/js/reader/settings.js?v=43"></script>
